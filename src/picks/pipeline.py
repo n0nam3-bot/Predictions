@@ -70,8 +70,9 @@ def feeds(cfg):
     return [s for s, spec in cfg["sports"].items() if "via" not in spec]
 
 
-def refresh_days(store, source, cfg, now, pairs):
-    """pairs: set of (sport, date). Fetch each scoreboard once and upsert."""
+def refresh_days(store, source, cfg, now, pairs, ok_pairs=None):
+    """pairs: set of (sport, date). Fetch each scoreboard once and upsert. If `ok_pairs` is a set, the (feed sport, date)
+    pairs that loaded without an error are added to it."""
     n = 0
     pairs = {(cfg["sports"][s].get("via", s), d) for s, d in pairs}
     for sport, day in sorted(pairs):
@@ -80,6 +81,8 @@ def refresh_days(store, source, cfg, now, pairs):
                 upsert_game(store, g, now)
                 n += 1
             _note_source(store, f"scoreboard:{sport}", True, f"{day}", now)
+            if ok_pairs is not None:
+                ok_pairs.add((sport, day))
         except Exception as exc:
             _note_source(store, f"scoreboard:{sport}", False, str(exc)[:160], now)
     return n
@@ -303,6 +306,29 @@ def publish_game(store, cfg, now, g, state, chain=None, cache=None):
     return saved
 
 
+def capture_closing(store, source, cfg, now, window_min=7, gap_min=2):
+    """Refresh the odds of games that already have a pick and start within `window_min` minutes, so the last odds
+    snapshot before the start is a real closing line. Without it the only prices stored are from posting time (about
+    30 minutes before the start) and closing-line value, the best early test of whether the model has an edge, reads
+    zero. One scoreboard request per (sport, day); games refreshed in the last `gap_min` minutes are skipped. A game counts as
+    checked (table closing_checks) only if its scoreboard loaded without an error. Returns the number of games checked."""
+    t = parse_utc(now)
+    rows = store.q("SELECT g.id, g.sport, g.start_utc FROM games g JOIN picks p ON p.game_id = g.id "
+                   "WHERE g.kind = 'team' AND g.status = 'scheduled' AND g.start_utc > ? AND g.start_utc <= ? AND g.updated_utc < ?",
+                   (iso(t), iso(t + timedelta(minutes=window_min)), iso(t - timedelta(minutes=gap_min))))
+    pairs = {(r["sport"], et_day(r["start_utc"], cfg)) for r in rows}
+    checked = 0
+    if pairs:
+        ok = set()
+        refresh_days(store, source, cfg, now, pairs, ok_pairs=ok)
+        for r in rows:        # a check means: the odds were just refreshed, so the last stored price is the price at the start
+            if (cfg["sports"][r["sport"]].get("via", r["sport"]), et_day(r["start_utc"], cfg)) in ok:
+                store.x("INSERT INTO closing_checks (game_id, checked_utc) VALUES (?, ?) ON CONFLICT(game_id) DO UPDATE SET "
+                        "checked_utc = excluded.checked_utc", (r["id"], iso(t)))
+                checked += 1
+    return checked
+
+
 def run_tick(store, source, cfg, now, chain=None, odds_source=None):
     now = parse_utc(now)
     heartbeat(store, "tick", now)
@@ -333,6 +359,11 @@ def run_tick(store, source, cfg, now, chain=None, odds_source=None):
             if publish_game(store, cfg, now, fresh, state, chain, rcache):
                 stats["published"] += 1
                 stats["late"] += state == LATE
+    try:
+        stats["closing"] = capture_closing(store, source, cfg, now)
+    except Exception as exc:                                    # never let this hold up a pick
+        stats["closing"] = 0
+        _note_source(store, "closing", False, str(exc)[:160], now)
     build_snapshots(store, cfg, now)
     return stats
 
@@ -347,6 +378,36 @@ def closing_odds(store, pick):
         return None, None
     clv = market.american_to_implied(close) - market.american_to_implied(pick["odds"])
     return close, round(clv, 4)
+
+
+def record_leans(store, now):
+    """Remember, for every analysed game that now has a result, what the model thought and what the market did, so the model can
+    be judged on all ~25 games a day instead of the handful of plays. Recorded once per pick; a closing price counts only if
+    a closing check ran (see capture_closing)."""
+    rows = store.q("SELECT p.id, p.game_id, p.sport, p.verdict, p.start_utc, p.payload_json, g.winner, c.game_id AS checked FROM picks p "
+                   "JOIN games g ON g.id = p.game_id LEFT JOIN closing_checks c ON c.game_id = p.game_id "
+                   "LEFT JOIN lean_results l ON l.pick_id = p.id "
+                   "WHERE l.pick_id IS NULL AND g.kind = 'team' AND g.status = 'final' AND g.winner IN ('home', 'away')")
+    n = 0
+    for r in rows:
+        pj = json.loads(r["payload_json"])
+        mk, side, p_home = pj.get("market") or {}, pj.get("lean_side"), (pj.get("model") or {}).get("p_home")
+        if side not in ("home", "away") or mk.get("home_ml") is None or mk.get("away_ml") is None or p_home is None:
+            continue
+        nv_post = market.no_vig_two_way(mk["home_ml"], mk["away_ml"])[0]
+        nv_close = None
+        if r["checked"]:
+            snap = store.q("SELECT home_ml, away_ml FROM odds_snapshots WHERE game_id = ? AND taken_utc <= ? "
+                           "ORDER BY taken_utc DESC, id DESC LIMIT 1", (r["game_id"], r["start_utc"]))
+            if snap and snap[0]["home_ml"] is not None and snap[0]["away_ml"] is not None:
+                nv_close = market.no_vig_two_way(snap[0]["home_ml"], snap[0]["away_ml"])[0]
+        store.x("INSERT INTO lean_results (pick_id, sport, verdict, lean_side, p_model_home, nv_post_home, nv_close_home, posted_ml, "
+                "home_won, recorded_utc) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(pick_id) DO NOTHING",
+                (r["id"], r["sport"], r["verdict"], side, p_home, nv_post, nv_close,
+                 mk["home_ml"] if side == "home" else mk["away_ml"], 1 if r["winner"] == "home" else 0, iso(now)))
+        n += 1
+    put_snapshot(store, "leans", records.build_lean_summary(store.q("SELECT * FROM lean_results")), now)
+    return n
 
 
 def run_grade(store, source, cfg, now):
@@ -374,6 +435,11 @@ def run_grade(store, source, cfg, now):
                 "graded_utc = excluded.graded_utc", (p["id"], g, res["reason"], game["home_score"], game["away_score"],
                                                       round(profit, 4), close, clv, iso(now), "espn"))
         stats["graded"] += g in ("W", "L", "V")
+    try:
+        stats["leans"] = record_leans(store, now)
+    except Exception as exc:                                    # bookkeeping for the model check must never block grading
+        stats["leans"] = 0
+        _note_source(store, "leans", False, str(exc)[:160], now)
     build_snapshots(store, cfg, now)
     return stats
 
@@ -393,8 +459,9 @@ def _pick_view(row, payload):
 
 def build_snapshots(store, cfg, now):
     now = parse_utc(now)
-    rows = store.q("SELECT p.verdict, p.sport, p.odds, p.units, p.top_pick, p.start_utc, g.grade FROM picks p "
-                   "LEFT JOIN grades g ON g.pick_id = p.id")
+    rows = store.q("SELECT p.verdict, p.sport, p.odds, p.units, p.top_pick, p.start_utc, g.grade, g.clv, "
+                   "(c.game_id IS NOT NULL) AS closed FROM picks p LEFT JOIN grades g ON g.pick_id = p.id "
+                   "LEFT JOIN closing_checks c ON c.game_id = p.game_id")
     rec = records.build_records(rows, now, cfg["timezone"])
     lo, hi = iso(now - timedelta(hours=26)), iso(now + timedelta(hours=36))
     games = store.q("SELECT * FROM games WHERE start_utc BETWEEN ? AND ? ORDER BY start_utc, id", (lo, hi))

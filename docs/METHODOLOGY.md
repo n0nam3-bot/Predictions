@@ -41,5 +41,11 @@ Graded at the posted price as W, L or V. Void: spread or total lands on the numb
 ## Records
 Graded PLAY picks only: today (New York date of the scheduled start), since launch, per sport, top picks, and the current streak. PASS never counts.
 
+## Checking the model
+Wins and losses on a few dozen plays are mostly luck, so the Status panel also tracks measures that need fewer games.
+1. **Closing-line value.** A few minutes before each analysed game starts, the updater refreshes the odds once more, so the last stored price is the closing price. For a play, the value is the closing implied probability of the side we picked minus the implied probability of the price we posted: positive means we got a better price than the close. It is shown only where the closing price was really captured.
+2. **Model check, all analysed games.** Every analysed game with a result, passes included, is recorded once with the model's probability, the posted and closing no-vig prices and who won. The Status row shows how often the model's side won, the flat-stake (1 unit) ROI at the posted price, how far the market moved toward the model's side (percentage points), and the log loss of the model against the market (lower is better).
+A model with a real edge shows closing-line value above zero and a lower log loss than the market over several hundred games. Until then, treat every pick as unproven.
+
 ## Integrity
 Picks are insert-only in the database as a hash chain, exported daily to `data/ledger/*.ndjson`; `verify` checks the chain and the database against those files.

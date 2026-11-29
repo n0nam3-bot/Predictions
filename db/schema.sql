@@ -52,3 +52,10 @@ CREATE TABLE IF NOT EXISTS quota (key TEXT PRIMARY KEY, used INTEGER NOT NULL DE
 CREATE TABLE IF NOT EXISTS heartbeat (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, at_utc TEXT NOT NULL, detail TEXT)
 -- split
 CREATE TABLE IF NOT EXISTS inbox_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at_utc TEXT NOT NULL, zip TEXT, sha256 TEXT, result TEXT, commit_sha TEXT, detail TEXT)
+-- split
+CREATE TABLE IF NOT EXISTS closing_checks (game_id TEXT PRIMARY KEY, checked_utc TEXT NOT NULL)
+-- split
+CREATE TABLE IF NOT EXISTS lean_results (
+  pick_id TEXT PRIMARY KEY, sport TEXT NOT NULL, verdict TEXT NOT NULL, lean_side TEXT NOT NULL, p_model_home REAL NOT NULL,
+  nv_post_home REAL NOT NULL, nv_close_home REAL, posted_ml REAL NOT NULL, home_won INTEGER NOT NULL, recorded_utc TEXT NOT NULL
+)

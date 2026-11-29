@@ -131,6 +131,24 @@ def compute(store, cfg, now, env):
             add("Data", "History load", "warn", "In progress. " + ("; ".join(okbf)[:400] or f"{len(_snap(store, 'backfill_done', []))} chunks loaded") + ". It continues on every update.")
     else:
         add("Data", "History load", "idle", "Not started. It starts by itself on the next update, or run the backfill task.")
+    clv = [r["clv"] for r in store.q("SELECT g.clv FROM grades g JOIN picks p ON p.id = g.pick_id "
+                                       "JOIN closing_checks c ON c.game_id = p.game_id WHERE g.grade IN ('W', 'L') AND g.clv IS NOT NULL")]
+    if clv:
+        avg, beat, flat = 100 * sum(clv) / len(clv), sum(1 for c in clv if c > 0), sum(1 for c in clv if c == 0)
+        sign = "+" if avg >= 0 else "\u2212"
+        add("Data", "Closing line value", "info",
+            f"{sign}{abs(avg):.2f} points on average over {len(clv)} graded plays; {beat} of {len(clv)} got a better price than the close"
+            + (f", {flat} saw no price move" if flat else "") + ". It takes a few hundred plays to say whether the model has an edge.")
+    else:
+        add("Data", "Closing line value", "idle", "No graded plays with a captured closing price yet. The updater refreshes odds a few minutes before each start so the closing price is real.")
+    lk = (_snap(store, "leans", {}) or {}).get("all")
+    if lk:
+        sign = lambda x: ("+" if x >= 0 else "\u2212") + f"{abs(x):.2f}"
+        parts = [f"{lk['n']} analysed games with a result: the model's side won {lk['lean_won_pct']:.0f}% (flat 1 unit at the posted price: {lk['flat_roi']:+.1f}% ROI)."]
+        if lk.get("clv_n"):
+            parts.append(f"Over {lk['clv_n']} with a closing price the market moved {sign(lk['clv'])} points toward the model's side on average ({lk['clv_beat_pct']:.0f}% of games).")
+        parts.append(f"Log loss: model {lk['ll_model']:.3f}, market {lk['ll_market']:.3f}, lower is better. Judge it over several hundred games, not dozens.")
+        add("Data", "Model check, all analysed games", "info", " ".join(parts))
     bt = _snap(store, "backtest", {})
     done = {k: v for k, v in bt.items() if v.get("games")}
     add("Data", "Rating check", "ok" if done else "idle",
