@@ -1,7 +1,8 @@
 """ESPN's public (unofficial) JSON. Parsers are defensive. Proven live (2026-11-23): one scoreboard request per
 day with moneylines and final scores for NBA, NHL, NFL and MLB, injuries for NBA, NHL and NFL, and 30-day date
 ranges for MLB only (NFL, NBA and NHL answer a range with HTTP 400, so history is loaded day by day).
-Not yet seen live: UFC odds and Contender Series cards. The 'Source audit' task probes everything."""
+Not yet seen live: UFC odds, college football (groups=80) and the fields a finished bout carries. Contender Series events
+are in the UFC feed (their event names start "Dana White's Contender Series"). The 'Source audit' task probes everything."""
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
@@ -68,6 +69,10 @@ def parse_odds(odds_list, home_abbr=None, away_abbr=None):
         home_ml = _num(_get(o, "homeTeamOdds", "moneyLine"))
     if away_ml is None:
         away_ml = _num(_get(o, "awayTeamOdds", "moneyLine"))
+    if home_ml is None:                                    # fights: the odds object may name the fighters instead of the teams
+        home_ml = _num(_get(o, "homeAthleteOdds", "moneyLine"))
+    if away_ml is None:
+        away_ml = _num(_get(o, "awayAthleteOdds", "moneyLine"))
     spread = _num(_get(o, "pointSpread", "home", "close", "line"))
     if spread is None and o.get("details") and home_abbr:
         parts = str(o["details"]).rsplit(" ", 1)
@@ -94,6 +99,12 @@ def _score(c, status):
         return None
 
 
+def _utc(s):
+    """ESPN writes 2026-11-16T00:30Z (no seconds). Store every start as 2026-11-16T00:30:00Z."""
+    s = str(s or "")
+    return s.replace("Z", ":00Z") if len(s) == 17 and s.endswith("Z") else s
+
+
 def parse_team_event(ev, sport_key):
     comp = ev["competitions"][0]
     by = {c["homeAway"]: c for c in comp["competitors"]}
@@ -105,11 +116,83 @@ def parse_team_event(ev, sport_key):
         winner = "home" if hs > as_ else "away" if as_ > hs else "draw"
     rec = lambda c: _get((c.get("records") or [{}])[0], "summary")
     return {"id": f"espn:{sport_key}:{ev['id']}", "sport": sport_key, "kind": "team", "event_id": f"espn:{ev['id']}",
-            "event_name": ev.get("shortName") or ev.get("name"), "start_utc": ev["date"].replace("Z", ":00Z") if len(ev["date"]) == 17 else ev["date"],
+            "event_name": ev.get("shortName") or ev.get("name"), "start_utc": _utc(ev["date"]),
             "home": home["team"]["displayName"], "away": away["team"]["displayName"],
             "venue": _get(comp, "venue", "fullName"), "status": status, "home_score": hs, "away_score": as_,
             "winner": winner, "method": None, "home_record": rec(home), "away_record": rec(away),
+            "neutral": 1 if comp.get("neutralSite") else 0,        # a neutral site has no home edge (bowls, tournaments, title games)
             "odds": parse_odds(comp.get("odds"), home["team"].get("abbreviation"), away["team"].get("abbreviation"))}
+
+
+def _corners(comp):
+    """(corner A, corner B). If ESPN labels the fighters home and away, the odds object is written the same way, so follow
+    that; otherwise corner 1 is A."""
+    fighters = comp.get("competitors", [])
+    if len(fighters) != 2:
+        return None
+    side = {f.get("homeAway"): f for f in fighters}
+    if set(side) == {"home", "away"}:
+        return side["home"], side["away"]
+    a, b = sorted(fighters, key=lambda c: c.get("order", 0))
+    return a, b
+
+
+def _record(c):
+    recs = c.get("records") or []
+    for r in recs:
+        if isinstance(r, dict) and (str(r.get("name")).lower() == "overall" or str(r.get("type")).lower() == "total"):
+            return r.get("summary")
+    return _get(recs[0], "summary") if recs and isinstance(recs[0], dict) else None
+
+
+def _weight_class(comp):
+    t = comp.get("type") if isinstance(comp.get("type"), dict) else {}
+    for k in ("text", "abbreviation", "shortName", "name", "description"):
+        v = t.get(k)
+        if isinstance(v, str) and v.strip() and not v.strip().isdigit():
+            return v.strip()
+    return None
+
+
+def _rounds(comp):
+    for path in (("format", "regulation", "periods"), ("format", "periods")):
+        try:
+            n = int(_get(comp, *path))
+        except (TypeError, ValueError):
+            continue
+        if 1 <= n <= 12:
+            return n
+    return None
+
+
+def _result_text(comp):
+    """How a finished bout ended, for the page: 'KO/TKO, round 2, 3:21' or 'Decision - Unanimous'. None if ESPN gives nothing."""
+    st = comp.get("status") or {}
+    res = st.get("result") if isinstance(st.get("result"), dict) else {}
+    label = ""
+    for k in ("description", "displayName", "shortDisplayName", "name"):
+        v = res.get(k)
+        if isinstance(v, str) and v.strip():
+            label = v.strip().replace("_", " ")
+            break
+    if not label:
+        return None
+    if label == label.lower() and "-" in label:                 # 'decision-unanimous'
+        label = label.replace("-", " ").title()
+    low = label.lower()
+    if "decision" in low or "draw" in low or "no contest" in low:
+        return label
+    parts = [label]
+    try:
+        rnd = int(st.get("period"))
+    except (TypeError, ValueError):
+        rnd = 0
+    if rnd > 0:
+        parts.append(f"round {rnd}")
+        clock = st.get("displayClock")
+        if isinstance(clock, str) and clock.strip():
+            parts.append(clock.strip())
+    return ", ".join(parts)
 
 
 def parse_bouts(ev, sport_key):
@@ -118,23 +201,28 @@ def parse_bouts(ev, sport_key):
         sport_key = "dwcs"
     out = []
     for comp in ev.get("competitions", []):
-        fighters = comp.get("competitors", [])
-        if len(fighters) != 2:
+        try:                                           # one odd bout must not drop the rest of the card
+            corners = _corners(comp)
+            if not corners:
+                continue
+            a, b = corners
+            status = norm_status(comp.get("status") or ev.get("status"))
+            method = _result_text(comp) if status == "final" else None
+            winner = "home" if a.get("winner") else "away" if b.get("winner") else None
+            if status == "final" and winner is None:
+                winner = "no_contest" if "no contest" in (method or "").lower() else "draw"
+            meta = {k: v for k, v in (("weight_class", _weight_class(comp)), ("rounds", _rounds(comp))) if v}
+            out.append({"id": f"espn:{sport_key}:{comp['id']}", "sport": sport_key, "kind": "bout",
+                        "event_id": f"espn:{ev['id']}", "event_name": ev.get("name"),
+                        "start_utc": _utc(comp.get("date") or ev["date"]),
+                        "home": _get(a, "athlete", "displayName") or _get(a, "athlete", "fullName") or "TBD",
+                        "away": _get(b, "athlete", "displayName") or _get(b, "athlete", "fullName") or "TBD",
+                        "venue": _get(ev, "venue", "fullName"),
+                        "status": status, "home_score": None, "away_score": None, "winner": winner,
+                        "method": method, "home_record": _record(a), "away_record": _record(b),
+                        "meta": meta or None, "odds": parse_odds(comp.get("odds"))})
+        except (KeyError, IndexError, TypeError, AttributeError, ValueError):
             continue
-        fighters = sorted(fighters, key=lambda c: c.get("order", 0))
-        a, b = fighters
-        status = norm_status(comp.get("status") or ev.get("status"))
-        winner = "home" if a.get("winner") else "away" if b.get("winner") else None
-        if status == "final" and winner is None:
-            winner = "draw"
-        out.append({"id": f"espn:{sport_key}:{comp['id']}", "sport": sport_key, "kind": "bout",
-                    "event_id": f"espn:{ev['id']}", "event_name": ev.get("name"),
-                    "start_utc": comp.get("date") or ev["date"], "home": _get(a, "athlete", "displayName") or "TBD",
-                    "away": _get(b, "athlete", "displayName") or "TBD", "venue": _get(ev, "venue", "fullName"),
-                    "status": status, "home_score": None, "away_score": None, "winner": winner,
-                    "method": _get(comp, "status", "result", "name"),
-                    "home_record": _get((a.get("records") or [{}])[0], "summary"), "away_record": _get((b.get("records") or [{}])[0], "summary"),
-                    "odds": parse_odds(comp.get("odds"))})
     return out
 
 
@@ -162,7 +250,7 @@ def parse_scoreboard(raw, sport_key, kind):
             continue
         try:
             games.extend(parse_bouts(ev, sport_key) if kind == "bout" else [parse_team_event(ev, sport_key)])
-        except (KeyError, IndexError, TypeError):
+        except (KeyError, IndexError, TypeError, AttributeError, ValueError):
             continue                          # one odd event must not sink the whole day
     return games
 
@@ -200,16 +288,21 @@ class ESPNSource:
         sp, lg = self.cfg["sports"][sport_key]["espn"]
         return BASE.format(sport=sp, league=lg)
 
+    def _groups(self, feed):
+        """College scoreboards list only featured games unless a group is asked for (groups=80: every FBS game)."""
+        g = self.cfg["sports"][feed].get("groups")
+        return f"&groups={g}" if g else ""
+
     def fetch_day(self, sport_key, day):
         d = day if isinstance(day, date) else date.fromisoformat(str(day))
         feed = self.cfg["sports"][sport_key].get("via", sport_key)
-        raw = self._get_json(f"{self._base(feed)}/scoreboard?dates={d:%Y%m%d}&limit=300")
+        raw = self._get_json(f"{self._base(feed)}/scoreboard?dates={d:%Y%m%d}&limit=300{self._groups(feed)}")
         return parse_scoreboard(raw, feed, self.cfg["sports"][feed]["kind"])
 
     def fetch_range(self, sport_key, start, end):
         """Up to a few weeks of finished games in one request (ESPN accepts dates=YYYYMMDD-YYYYMMDD)."""
         feed = self.cfg["sports"][sport_key].get("via", sport_key)
-        raw = self._get_json(f"{self._base(feed)}/scoreboard?dates={start:%Y%m%d}-{end:%Y%m%d}&limit=1000", attempts=2, timeout=30)
+        raw = self._get_json(f"{self._base(feed)}/scoreboard?dates={start:%Y%m%d}-{end:%Y%m%d}&limit=1000{self._groups(feed)}", attempts=2, timeout=30)
         return parse_scoreboard(raw, feed, self.cfg["sports"][feed]["kind"])
 
     def fetch_days(self, sport_key, days, workers=4):
@@ -231,6 +324,7 @@ class ESPNSource:
         return games, problems
 
     def fetch_injuries(self, sport_key):
-        if self.cfg["sports"][sport_key]["kind"] != "team":
+        spec = self.cfg["sports"][sport_key]
+        if spec["kind"] != "team" or spec.get("injuries") is False:        # ESPN has no injury report for college football
             return {}
         return parse_injuries(self._get_json(f"{self._base(sport_key)}/injuries"))

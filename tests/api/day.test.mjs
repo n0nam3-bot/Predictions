@@ -78,3 +78,35 @@ test('games without a pick come back with null pick and grade', () => {
   assert.equal(g.pick, null);
   assert.equal(g.grade, null);
 });
+
+test('a fight comes back with how it ended, its weight class and rounds; a neutral site is flagged', () => {
+  const bout = { ...base, kind: 'bout', sport: 'ufc', home: 'A', away: 'B', home_score: null, away_score: null, winner: 'home', method: 'KO/TKO, round 2, 3:21',
+    meta_json: JSON.stringify({ weight_class: 'Lightweight', rounds: 5 }), neutral: 0, verdict: null, payload_json: null, hash: null, grade: null };
+  const [g] = shape.shapeRows([bout]);
+  assert.equal(g.method, 'KO/TKO, round 2, 3:21');
+  assert.equal(g.weight_class, 'Lightweight');
+  assert.equal(g.rounds, 5);
+  assert.equal(g.neutral, false);
+  assert.equal(g.publish_at_utc, '2026-11-15T22:00:00Z');                  // a fight is posted 90 minutes before its card starts
+  const [n] = shape.shapeRows([{ ...base, neutral: 1, meta_json: 'not json' }]);
+  assert.equal(n.neutral, true);
+  assert.equal(n.weight_class, null);
+  const [old] = shape.shapeRows([{ ...base }]);                             // a row from a database that has none of the new columns
+  assert.deepEqual([old.method, old.neutral, old.weight_class, old.rounds], [null, false, null, null]);
+});
+
+test('a database that has not been given the new columns yet is read with the older column list', async () => {
+  const sqls = [];
+  const query = async (sql) => {
+    sqls.push(sql);
+    if (sqls.length === 1) throw new Error('SQLite error: no such column: g.neutral');
+    return [base];
+  };
+  const rows = await shape.selectGames(query, '2026-11-15T05:00:00Z', '2026-11-16T05:00:00Z');
+  assert.equal(rows.length, 1);
+  assert.equal(sqls.length, 2);
+  assert.match(sqls[0], /g\.neutral/);
+  assert.doesNotMatch(sqls[1], /g\.neutral|g\.meta_json/);
+  assert.match(sqls[1], /g\.method/);
+  await assert.rejects(() => shape.selectGames(async () => { throw new Error('database HTTP 500'); }, 'a', 'b'), /database HTTP 500/);
+});

@@ -49,13 +49,13 @@ def last_run(st, kind):
 
 def housekeeping(st, source, cfg, now):
     """GitHub cron is unreliable. If only `tick` is being triggered (for example by an external timer),
-    refresh the schedule every 3 hours and grade every 40 minutes from inside the tick."""
+    refresh the schedule every 3 hours and grade every 15 minutes from inside the tick."""
     ran = []
     ls, lg = last_run(st, "schedule"), last_run(st, "grade")
     if ls is None or (now - ls) > timedelta(hours=3):
         pipeline.run_schedule(st, source, cfg, now)
         ran.append("schedule")
-    return ran, (lg is None or (now - lg) > timedelta(minutes=40))
+    return ran, (lg is None or (now - lg) > timedelta(minutes=15))
 
 
 def history_thin(st, cfg):
@@ -66,7 +66,8 @@ def history_thin(st, cfg):
 def maybe_backfill(st, source, cfg, now):
     """Ratings need history. If it is thin, load a few minutes' worth per tick until it is complete (resumable)."""
     done = pipeline.get_snapshot(st, "backfill_complete", None)
-    if done and (now - parse_utc(done["at"])) < timedelta(hours=24):
+    covered = set((done or {}).get("sports") or [])                    # a sport added later (or an older snapshot) has not been loaded
+    if done and covered >= set(pipeline.feeds(cfg)) and (now - parse_utc(done["at"])) < timedelta(hours=24):
         return False
     last = last_run(st, "backfill")
     if not history_thin(st, cfg) or (last and (now - last) < timedelta(minutes=20)):

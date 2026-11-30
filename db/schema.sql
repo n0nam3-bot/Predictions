@@ -1,10 +1,13 @@
 -- Statements are separated by lines that contain only "-- split". Safe to run repeatedly.
--- Bouts use home = corner 1 and away = corner 2.
+-- Bouts use home = corner 1 and away = corner 2. `neutral` = 1 for a neutral-site game (no home edge). `meta_json` holds
+-- small extras (a bout's weight class and scheduled rounds). Both columns are also added to existing databases by
+-- store.ensure_columns, because CREATE TABLE IF NOT EXISTS never alters a table that already exists.
 CREATE TABLE IF NOT EXISTS games (
   id TEXT PRIMARY KEY, sport TEXT NOT NULL, kind TEXT NOT NULL, event_id TEXT, event_name TEXT,
   start_utc TEXT NOT NULL, home TEXT NOT NULL, away TEXT NOT NULL, venue TEXT,
   status TEXT NOT NULL DEFAULT 'scheduled', home_score REAL, away_score REAL, winner TEXT, method TEXT,
   home_record TEXT, away_record TEXT, odds_json TEXT, missed INTEGER NOT NULL DEFAULT 0,
+  neutral INTEGER NOT NULL DEFAULT 0, meta_json TEXT,
   updated_utc TEXT NOT NULL
 )
 -- split

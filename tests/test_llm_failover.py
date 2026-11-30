@@ -14,7 +14,7 @@ CFG = config.load()
 T0 = datetime(2026, 11, 25, 12, 0, tzinfo=timezone.utc)
 ENV = {"GEMINI_API_KEY": "k", "MISTRAL_API_KEY": "k"}
 GEM = CFG["llm"]["gemini"]["models"]
-MIS = CFG["llm"]["mistral"]["model"]
+MIS = CFG["llm"]["mistral"]["models"][0]
 BUSY = llm.LLMUnavailable("HTTP 503: This model is currently experiencing high demand. Spikes in demand are usually temporary.")
 
 

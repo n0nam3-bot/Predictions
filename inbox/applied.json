@@ -82,5 +82,11 @@
   "name": "picks-board-v0.3.8.zip",
   "applied_utc": "2026-11-29T06:09:58Z",
   "changes": 9
+ },
+ {
+  "sha256": "9e58c8d21b4b3df7a75ffaf6fc1884a7bbad9c47977cff91c27ebe609ffaf0e8",
+  "name": "picks-board-v0.4.0.zip",
+  "applied_utc": "2026-11-30T11:10:15Z",
+  "changes": 38
  }
 ]

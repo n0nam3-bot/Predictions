@@ -187,3 +187,16 @@ footer p + p { margin-top: var(--s3); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .push { margin-left: auto; }
 .card-btn[aria-expanded="false"] .mo-open, .card-btn[aria-expanded="true"] .mo-closed { display: none; }
+
+/* ---- scores: the final (or live) result on a card, a row and in the detail */
+.score { display: block; margin-top: var(--s3); padding: var(--s3); border-radius: var(--r-tile); background: var(--wash); }
+.s-label { display: block; font-size: var(--t-2xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.s-label.live { color: var(--accent); }
+.s-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); margin-top: 2px; font-size: var(--t-s); color: var(--muted); }
+.s-row.win { color: var(--fg); font-weight: 700; }
+.s-name { min-width: 0; }
+.s-pts { flex: none; font-weight: 700; }
+.s-note { display: block; margin-top: 2px; font-size: var(--t-xs); color: var(--muted); }
+.l3 { display: block; margin-top: 3px; font-size: var(--t-xs); font-weight: 600; color: var(--fg); text-wrap: pretty; }
+.l3.live { color: var(--accent); }
+.detail .res-line { margin: 0 0 var(--s2); font-weight: 700; }

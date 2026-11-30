@@ -44,7 +44,7 @@ def test_team_windows(minutes_before, expected):
 
 
 @pytest.mark.parametrize("minutes_before,expected", [
-    (120, timing.WAIT), (96, timing.WAIT), (95, timing.DUE), (90, timing.DUE), (59, timing.LATE), (0, timing.MISSED)])
+    (120, timing.WAIT), (96, timing.WAIT), (91, timing.WAIT), (90, timing.DUE), (59, timing.LATE), (0, timing.MISSED)])
 def test_mma_windows(minutes_before, expected):
     assert timing.classify("mma", START, START - timedelta(minutes=minutes_before), False, CFG) == expected
 
@@ -56,7 +56,7 @@ def test_published_is_final_state():
 def test_mma_card_is_judged_by_first_bout_and_published_together():
     bouts = [{"id": f"b{i}", "kind": "bout", "event_id": "E1", "start_utc": timing.iso(START + timedelta(hours=i))}
              for i in range(4)]
-    now = START - timedelta(minutes=92)           # inside T-95 of the earliest bout
+    now = START - timedelta(minutes=88)           # inside T-90 of the earliest bout
     items = timing.due_items(bouts, now, set(), CFG)
     assert len(items) == 1 and items[0][0] == timing.DUE and len(items[0][3]) == 4
     assert timing.due_items(bouts, START - timedelta(minutes=200), set(), CFG) == []
@@ -66,6 +66,8 @@ def test_mma_card_is_judged_by_first_bout_and_published_together():
 def test_publish_target():
     assert timing.publish_target("team", START) == START - timedelta(minutes=30)
     assert timing.publish_target("mma", START) == START - timedelta(minutes=90)
+    assert timing.publish_target("mma", START, CFG) == START - timedelta(minutes=90)       # the configured lead time
+    assert timing.publish_target("team", START, {"timing": {"team": {"due_minutes": 45}}}) == START - timedelta(minutes=45)
 
 
 def G(**kw):

@@ -2,7 +2,7 @@
 import json
 from zoneinfo import ZoneInfo
 
-from . import market, ratings as ratings_mod
+from . import fighters, market, ratings as ratings_mod
 from .timing import iso, parse_utc
 
 INPUT_META = {
@@ -82,10 +82,11 @@ def build_packet(store, game, now, cfg=None, cache=None):
         cache = cache or ratings_mod.Cache(store, cfg)
         rat = cache.get(game["sport"], game["start_utc"])
         need = cfg["model"]["min_rated_games"]
+        neutral = bool(game.get("neutral"))
         if rat and rat.games[home] >= need and rat.games[away] >= need:
             inputs["ratings"] = _input({
                 "home_elo": round(rat.elo[home]), "away_elo": round(rat.elo[away]), "elo_gap": round(abs(rat.elo[home] - rat.elo[away])),
-                "home_adv": rat.home_adv, "p_home": round(rat.p_home(home, away), 4),
+                "home_adv": rat.edge(neutral), "neutral": neutral, "p_home": round(rat.p_home(home, away, neutral), 4),
                 "home_games": rat.games[home], "away_games": rat.games[away],
                 "home_record": f"{rat.wins[home]}-{rat.losses[home]}", "away_record": f"{rat.wins[away]}-{rat.losses[away]}",
                 "home_margin": round(rat.avg_margin(home), 2), "away_margin": round(rat.avg_margin(away), 2),
@@ -108,8 +109,13 @@ def build_packet(store, game, now, cfg=None, cache=None):
             inputs["schedule_rest"] = _input(None, "stored schedule", now_iso, why)
             inputs["recent_form"] = _input(None, "stored final scores", now_iso, why)
     else:
-        why = "fighter data (record, reach, layoff, finishing rates) is not connected yet"
-        for k in ("ratings", "schedule_rest", "recent_form"):
+        fr = fighters.assess(game.get("home_record"), game.get("away_record"), cfg["model"].get("mma", {}))
+        if fr:
+            inputs["ratings"] = _input(fr, "official records", now_iso)
+        else:
+            inputs["ratings"] = _input(None, "official records", now_iso, "the feed has no pro record for one of the fighters")
+        why = "fighter data (recent fights, layoff, reach, finishing rates) is not connected yet"
+        for k in ("schedule_rest", "recent_form"):
             inputs[k] = _input(None, "none", now_iso, why)
     inj = store.q("SELECT json FROM snapshots WHERE key = ?", (f"injuries:{game['sport']}",))
     if inj and game["kind"] == "team":
@@ -117,13 +123,22 @@ def build_packet(store, game, now, cfg=None, cache=None):
         hl, hlt = _injuries(data.get(game["home"]))
         al, alt = _injuries(data.get(game["away"]))
         inputs["injuries"] = _input({"home": hl, "away": al, "home_long_term": hlt, "away_long_term": alt}, "espn injuries", now_iso)
+    elif game["kind"] == "bout":
+        inputs["injuries"] = _input(None, "none", now_iso, "no injury or camp feed is connected for fights")
+    elif cfg["sports"].get(game["sport"], {}).get("injuries") is False:
+        inputs["injuries"] = _input(None, "none", now_iso, "ESPN publishes no injury report for this sport")
     else:
         inputs["injuries"] = _input(None, "espn", now_iso, "injury feed not connected or empty")
     unavailable = [{"key": k, "label": INPUT_META[k][0], "reason": v["reason"], "keywords": INPUT_META[k][1]}
                    for k, v in inputs.items() if v["value"] is None]
-    return {"game": {"id": game["id"], "sport": game["sport"], "kind": game["kind"], "home": game["home"], "away": game["away"],
-                     "start_utc": game["start_utc"], "venue": game.get("venue"), "event_name": game.get("event_name")},
-            "inputs": inputs, "unavailable": unavailable}
+    meta = json.loads(game["meta_json"]) if game.get("meta_json") else {}
+    info = {"id": game["id"], "sport": game["sport"], "kind": game["kind"], "home": game["home"], "away": game["away"],
+            "start_utc": game["start_utc"], "venue": game.get("venue"), "event_name": game.get("event_name")}
+    if game["kind"] == "bout":
+        info.update({"weight_class": meta.get("weight_class"), "rounds": meta.get("rounds")})
+    else:
+        info["neutral"] = bool(game.get("neutral"))
+    return {"game": info, "inputs": inputs, "unavailable": unavailable}
 
 
 def coverage(packet, weights):

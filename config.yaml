@@ -3,7 +3,7 @@ timezone: America/New_York
 
 timing:                       # minutes before scheduled start
   team: {due_minutes: 30, late_after_minutes: 10}   # posts at the first tick at or under T-30; LATE once under T-10
-  mma:  {due_minutes: 95, late_after_minutes: 60}   # target T-90 before the first bout of the card
+  mma:  {due_minutes: 90, late_after_minutes: 60}   # every bout of a card is posted together at T-90 before the card's first bout
 
 thresholds:
   play_min_edge: 0.025        # model win% minus no-vig market win%
@@ -17,7 +17,7 @@ thresholds:
 model:
   anchor_shrink: 0.25         # the model may close this share of the gap between its rating and the no-vig market
   min_rated_games: 8          # stored games needed per team before a rating is trusted
-  min_history: {nfl: 100, nba: 150, nhl: 150}   # below this many stored finals the tick keeps loading history by itself
+  min_history: {nfl: 100, nba: 150, nhl: 150, ncaaf: 200}   # below this many stored finals the tick keeps loading history by itself
   logit_weights:              # small schedule nudges added to the rating, in logit points (unvalidated)
     rest_day_diff: 0.02
     back_to_back: 0.05
@@ -26,6 +26,12 @@ model:
     nhl: {k: 8, home: 35}
     nfl: {k: 20, home: 48}
     mlb: {k: 6, home: 25}
+    ncaaf: {k: 20, home: 65}
+
+  mma:                        # fight model: official records only (unvalidated), used when no better fighter data is connected
+    prior_fights: 3           # pseudo-fights (half won, half lost) added to every record so a 2-0 fighter is not treated as unbeatable
+    logit_scale: 0.6          # share of the records' strength gap that becomes win chance
+    max_prob: 0.75            # a records-only chance is never more extreme than this
 
 coverage_weights:             # share of the coverage score each input provides
   market: 0.35
@@ -39,14 +45,16 @@ sports:
   nba:  {kind: team, espn: [basketball, nba]}
   nhl:  {kind: team, espn: [hockey, nhl]}
   mlb:  {kind: team, espn: [baseball, mlb]}
+  ncaaf: {kind: team, espn: [football, college-football], groups: 80, injuries: false}   # groups=80 is every FBS game (without it ESPN lists only featured games); ESPN has no college injury feed
   ufc:  {kind: bout, espn: [mma, ufc]}
   dwcs: {kind: bout, via: ufc}            # no feed of its own: Contender Series events are picked out of the UFC feed by name
 
 llm:                          # free tiers only, tried in this order. Groq is not used.
   max_seconds: 45             # most one pick may wait for AI text before it uses the built-in template
+  tick_seconds: 420           # most one run may spend waiting for AI text in total; after that the rest of its picks use the template
   # A provider may list several models; one that fails is skipped for a while and the next is tried. Gemini's list is also
   # read from Google (discover), so a renamed or new Flash model is found without editing this file.
   gemini:     {models: [gemini-flash-latest, gemini-flash-lite-latest], discover: true, daily_cap: 400}   # the "latest" names are aliases Google keeps current
-  mistral:    {model: mistral-small-latest, daily_cap: 300}
+  mistral:    {models: [mistral-small-latest, mistral-medium-latest], discover: true, daily_cap: 300}   # HTTP 402 is the account (no plan yet), not the model name
   cloudflare: {model: "@cf/meta/llama-3.1-8b-instruct", daily_cap: 100}
   openrouter: {model: "openrouter/free", daily_cap: 50}   # free models: 50 requests a day

@@ -1,19 +1,36 @@
 """Fallback odds from The Odds API (free plan: 500 credits a month, one credit per sport per call here).
 Used only when ESPN has no moneyline for a game that is about to be posted, and never past 85% of the month."""
 import re
+import unicodedata
 
 import requests
 
 from ..timing import iso, parse_utc
 
 SPORT_KEYS = {"nfl": "americanfootball_nfl", "nba": "basketball_nba", "nhl": "icehockey_nhl",
-              "mlb": "baseball_mlb", "ufc": "mma_mixed_martial_arts"}
+              "mlb": "baseball_mlb", "ncaaf": "americanfootball_ncaaf", "ufc": "mma_mixed_martial_arts",
+              "dwcs": "mma_mixed_martial_arts"}                 # one MMA list covers UFC and Contender Series fights
 PREFERRED = ["draftkings", "fanduel", "betmgm", "caesars", "pointsbetus", "bovada"]
 URL = "https://api.the-odds-api.com/v4/sports/{key}/odds"
 
 
+def _plain(name):
+    """Lower case without accents: 'Jiří Procházka' and 'Jiri Prochazka' are the same fighter."""
+    n = unicodedata.normalize("NFKD", name or "")
+    return "".join(c for c in n if not unicodedata.combining(c)).lower()
+
+
 def norm(name):
-    return re.sub(r"[^a-z0-9]", "", (name or "").lower())
+    return re.sub(r"[^a-z0-9]", "", _plain(name))
+
+
+SUFFIXES = {"jr", "sr", "ii", "iii", "iv"}
+
+
+def fighter_key(name):
+    """(last name, first initial): 'Alexandre Pantoja' and 'Alex Pantoja' match, two different Pantojas would not."""
+    toks = [t for t in re.split(r"[^a-z0-9]+", _plain(name)) if t and t not in SUFFIXES]
+    return (toks[-1], toks[0][:1]) if toks else ("", "")
 
 
 def parse_events(raw):
@@ -33,10 +50,14 @@ def parse_events(raw):
 
 
 def match(game, events, window_hours=6):
-    """Return odds oriented to the game's own home/away, or None."""
-    h, a = norm(game["home"]), norm(game["away"])
+    """Return odds oriented to the game's own home/away, or None. Fights are matched by (last name, first initial) and within a
+    wider time window, because a card's fights share a start time that is not each fight's own."""
+    bout = game.get("kind") == "bout"
+    key = fighter_key if bout else norm
+    window_hours = 14 if bout else window_hours
+    h, a = key(game["home"]), key(game["away"])
     for ev in events:
-        eh, ea = norm(ev["home"]), norm(ev["away"])
+        eh, ea = key(ev["home"]), key(ev["away"])
         close = abs((parse_utc(ev["start_utc"]) - parse_utc(game["start_utc"])).total_seconds()) <= window_hours * 3600
         if not close:
             continue

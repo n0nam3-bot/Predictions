@@ -38,15 +38,20 @@ def scenario():
         _g("b2", "nba", "2026-11-16T01:30:00Z", "Ridge Bears", "Iron Coast Smiths", (-105, -115)),
         _g("b3", "nba", "2026-11-16T03:30:00Z", "Westfield Foxes", "Pine Valley Rams", (-110, -110)),
         _g("b4", "nba", "2026-11-16T03:50:00Z", "Capital Owls", "Sunset Lions", (-150, 130)),
+        _g("c1", "ncaaf", "2026-11-15T20:00:00Z", "Redwood Stags", "Cedar Falls Hawks", (-200, 170), (31, 24), neutral=1),
+        _g("c2", "ncaaf", "2026-11-15T17:00:00Z", "Bayside Tides", "Granite State Bears", (-110, -110), (13, 17)),
     ]
-    first = datetime(2026, 11, 16, 4, 0, tzinfo=timezone.utc)
-    names = [("Luis Ferro", "Kenji Arai"), ("Tomas Reyes-Hale", "Ivo Brandt"), ("Dario Okoro", "Hana Sato"),
-             ("Marcus Vale", "Bruno Keane")]
-    for i, (a, b) in enumerate(names):
+    first = datetime(2026, 11, 15, 22, 0, tzinfo=timezone.utc)
+    card = [("Luis Ferro", "14-2-0", "Kenji Arai", "9-5-0", "Welterweight", "home", "Decision - Unanimous"),
+            ("Tomas Reyes-Hale", "11-1-0", "Ivo Brandt", "13-6-0", "Lightweight", "away", "KO/TKO, round 2, 3:21"),
+            ("Dario Okoro", "8-0-0", "Hana Sato", "10-3-0", "Flyweight", "home", "Submission, round 1, 2:05"),
+            ("Marcus Vale", "20-4-0", "Bruno Keane", "17-5-0", "Heavyweight", "home", "Decision - Split")]
+    for i, (a, ra, b, rb, wc, side, how) in enumerate(card):
         g.append({"id": f"demo:f{i}", "sport": "ufc", "kind": "bout", "event_id": "demo:card1", "event_name": "Demo Fight Night",
                   "start_utc": iso(first + timedelta(hours=i)), "home": a, "away": b, "venue": "Demo Apex",
-                  "home_record": None, "away_record": None, "odds": ({"home_ml": -180, "away_ml": 150, "book": "Demo Book",
-                  "source": "demo"} if i == 3 else None), "result": None, "duration_h": 0.5, "method": None})
+                  "home_record": ra, "away_record": rb, "meta": {"weight_class": wc, "rounds": 5 if i == 3 else 3},
+                  "odds": ({"home_ml": -180, "away_ml": 150, "book": "Demo Book", "source": "demo"} if i == 3 else None),
+                  "result": (side, how), "duration_h": 0.5, "method": None})
     return g
 
 
@@ -61,7 +66,7 @@ LAST_GAP = {"Delta Pilots": 4, "Summit Ravens": 7, "Maple Wolves": 7, "Cobalt Fa
             "Westfield Foxes": 3, "Sunset Lions": 1.2, "Capital Owls": 3}
 # Edge each game is priced to give the model (positive = value on the home side). Small ones become passes.
 TARGET_EDGE = {"n1": 0.06, "n2": 0.075, "h1": 0.07, "h2": 0.045, "h3": 0.03, "b1": 0.055, "b2": 0.004, "b3": 0.012, "b4": -0.05}
-BASE = {"nfl": (24, 4), "nba": (108, 7), "nhl": (3, 1)}
+BASE = {"nfl": (24, 4), "nba": (108, 7), "nhl": (3, 1), "ncaaf": (28, 8)}
 SPORT_OF = {}
 
 
@@ -77,6 +82,9 @@ class FixtureSource:
         v.update(status="scheduled", home_score=None, away_score=None, winner=None)
         if g.get("cancel") and self.now >= s - timedelta(minutes=20):
             v["status"] = "cancelled"
+        elif self.now >= s + timedelta(hours=g["duration_h"]) and g.get("result") and g["kind"] == "bout":
+            side, how = g["result"]
+            v.update(status="final", winner=side, method=how)
         elif self.now >= s + timedelta(hours=g["duration_h"]) and g.get("result"):
             hs, as_ = g["result"]
             v.update(status="final", home_score=hs, away_score=as_, winner="home" if hs > as_ else "away")

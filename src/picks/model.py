@@ -15,7 +15,28 @@ def sigmoid(x):
     return 1 / (1 + math.exp(-x))
 
 
+def project_bout(packet, cfg):
+    """A fight: the records' win chance, pulled toward the line when there is one. Without a line the records stand alone
+    (`no_market`), which is shown as a lean and never bet."""
+    mk, rat, shrink = packet["inputs"]["market"]["value"], packet["inputs"]["ratings"]["value"], cfg["model"]["anchor_shrink"]
+    if mk is None and rat is None:
+        return None
+    if mk is None:
+        p = rat["p_home"]
+        return {"p_home": round(p, 4), "p_away": round(1 - p, 4), "market_home": None, "rating_home": round(p, 4),
+                "adjustments": [], "shrink": shrink, "rated": True, "no_market": True}
+    p_mkt = mk["no_vig_home"]
+    if rat is None:
+        return {"p_home": round(p_mkt, 4), "p_away": round(1 - p_mkt, 4), "market_home": round(p_mkt, 4), "rating_home": None,
+                "adjustments": [], "shrink": shrink, "rated": False}
+    p = sigmoid(logit(p_mkt) + shrink * (logit(rat["p_home"]) - logit(p_mkt)))
+    return {"p_home": round(p, 4), "p_away": round(1 - p, 4), "market_home": round(p_mkt, 4), "rating_home": round(rat["p_home"], 4),
+            "adjustments": [], "shrink": shrink, "rated": True}
+
+
 def project(packet, cfg):
+    if packet["game"]["kind"] == "bout":
+        return project_bout(packet, cfg)
     mk = packet["inputs"]["market"]["value"]
     if mk is None:
         return None

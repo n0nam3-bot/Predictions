@@ -8,7 +8,7 @@ import json
 import os
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -52,7 +52,14 @@ def espn_scoreboard_check(sport_key, kind):
         with_ml = sum(1 for g in games if g["odds"] and g["odds"]["home_ml"] is not None)
         if events and not games:
             raise ValueError(f"{events} events but none parsed")
-        extra = f", {sum(1 for g in games if g['sport'] == 'dwcs')} Contender Series bouts" if kind == "bout" else ""
+        extra = ""
+        if kind == "bout":
+            extra = (f", {sum(1 for g in games if g['sport'] == 'dwcs')} Contender Series bouts, "
+                     f"{sum(1 for g in games if g['home_record'] and g['away_record'])} with both records, "
+                     f"{sum(1 for g in games if g['meta'])} with weight class or rounds, "
+                     f"{sum(1 for g in games if g['status'] == 'final')} final ({sum(1 for g in games if g['method'])} with result text)")
+        elif games:
+            extra = f", {sum(1 for g in games if g.get('neutral'))} at a neutral site"
         return f"{events} events, {len(games)} parsed, {with_odds} with odds, {with_ml} with moneyline{extra}"
     return check
 
@@ -70,7 +77,14 @@ def targets(cfg, today):
             continue
         sp, lg = spec["espn"]
         base = espn.BASE.format(sport=sp, league=lg)
-        out.append((f"ESPN scoreboard {key}", f"{base}/scoreboard?dates={ymd}&limit=300", espn_scoreboard_check(key, spec["kind"])))
+        groups = f"&groups={spec['groups']}" if spec.get("groups") else ""
+        out.append((f"ESPN scoreboard {key}", f"{base}/scoreboard?dates={ymd}&limit=300{groups}", espn_scoreboard_check(key, spec["kind"])))
+        if groups:                                    # shows what the group changes (college lists only featured games without it)
+            out.append((f"ESPN scoreboard {key} without groups", f"{base}/scoreboard?dates={ymd}&limit=300", espn_scoreboard_check(key, spec["kind"])))
+        if spec["kind"] == "bout":                    # cards are weekly: the current or next card, and the last Saturday's (results)
+            sat = today - timedelta(days=((today.weekday() - 5) % 7) or 7)
+            out.append((f"ESPN scoreboard {key} (current card)", f"{base}/scoreboard", espn_scoreboard_check(key, spec["kind"])))
+            out.append((f"ESPN scoreboard {key} (last Saturday)", f"{base}/scoreboard?dates={sat:%Y%m%d}&limit=300", espn_scoreboard_check(key, spec["kind"])))
         if spec["kind"] == "team":
             out.append((f"ESPN injuries {key}", f"{base}/injuries", espn_injuries_check))
     for slug in ("dwcs", "dana-white-contender-series", "contender-series"):

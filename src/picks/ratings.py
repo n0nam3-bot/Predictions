@@ -2,7 +2,7 @@
 import math
 from collections import defaultdict
 
-UNIT = {"nba": "points", "nfl": "points", "nhl": "goals", "mlb": "runs"}
+UNIT = {"nba": "points", "nfl": "points", "nhl": "goals", "mlb": "runs", "ncaaf": "points"}
 
 
 def expected(diff):
@@ -18,14 +18,18 @@ class Ratings:
         self.losses = defaultdict(int)
         self.margin = defaultdict(float)
 
-    def p_home(self, home, away):
-        return expected(self.elo[home] - self.elo[away] + self.home_adv)
+    def edge(self, neutral=False):
+        """Home-advantage in rating points: none at a neutral site (bowls, tournaments, title games)."""
+        return 0 if neutral else self.home_adv
 
-    def update(self, home, away, hs, as_):
-        e = self.p_home(home, away)
+    def p_home(self, home, away, neutral=False):
+        return expected(self.elo[home] - self.elo[away] + self.edge(neutral))
+
+    def update(self, home, away, hs, as_, neutral=False):
+        e = self.p_home(home, away, neutral)
         s = 1.0 if hs > as_ else 0.0 if as_ > hs else 0.5
         margin = abs(hs - as_)
-        winner_diff = (self.elo[home] + self.home_adv - self.elo[away]) * (1 if hs >= as_ else -1)
+        winner_diff = (self.elo[home] + self.edge(neutral) - self.elo[away]) * (1 if hs >= as_ else -1)
         mult = (1 + math.log(1 + margin)) * 2.2 / (0.001 * winner_diff + 2.2)
         delta = self.k * mult * (s - e)
         self.elo[home] += delta
@@ -47,11 +51,11 @@ def build(store, sport, cfg, before_utc):
     if not params:
         return None
     r = Ratings(params)
-    rows = store.q("SELECT home, away, home_score, away_score FROM games WHERE sport = ? AND status = 'final' "
+    rows = store.q("SELECT home, away, home_score, away_score, neutral FROM games WHERE sport = ? AND status = 'final' "
                    "AND home_score IS NOT NULL AND away_score IS NOT NULL AND start_utc < ? ORDER BY start_utc, id",
                    (sport, before_utc))
     for g in rows:
-        r.update(g["home"], g["away"], g["home_score"], g["away_score"])
+        r.update(g["home"], g["away"], g["home_score"], g["away_score"], bool(g.get("neutral")))
     r.n_games = len(rows)
     return r
 

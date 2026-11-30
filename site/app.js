@@ -1,8 +1,8 @@
 (function () {
   'use strict';
   const L = window.PicksLib;
-  const SPORTS = { nfl: 'NFL', nba: 'NBA', nhl: 'NHL', mlb: 'MLB', ufc: 'UFC', dwcs: 'DWCS' };
-  const SITE_VERSION = '0.3.8';
+  const SPORTS = { nfl: 'NFL', ncaaf: 'NCAAF', nba: 'NBA', nhl: 'NHL', mlb: 'MLB', ufc: 'UFC', dwcs: 'DWCS' };
+  const SITE_VERSION = '0.4.0';
   const params = new URLSearchParams(location.search);
   const localHost = ['localhost', '127.0.0.1', ''].includes(location.hostname);
   const state = { tz: 'America/New_York', date: null, filter: 'all', latest: null, days: {}, loading: true, error: '', open: new Set(),
@@ -143,8 +143,10 @@
       sub = esc(bits.join(' \u00b7 ')) + (rec.w + rec.l ? ' \u00b7 <span class="' + (rec.units >= 0 ? 'pos' : 'neg') + '">' + units(rec.units) + '</span>' : '');
     } else if (analysed) {
       h = 'No ' + label + 'plays ' + when(state.date);
-      let s = analysed + ' of ' + games.length + ' games analysed, and every one was a pass.';
-      const best = games.filter((g) => g.pick && g.pick.edge != null && g.pick.lean_name).sort((a, b) => b.pick.edge - a.pick.edge)[0];
+      const fightsN = games.filter((g) => g.kind === 'bout' && g.pick).length;
+      const noun = games.every((g) => g.kind === 'bout') ? 'fights' : 'games';
+      let s = analysed + ' of ' + games.length + ' ' + noun + ' analysed' + (fightsN === analysed ? ', each with a pick and no bet. Fights are predicted from the official records, which is a baseline, not an edge.' : ', and every one was a pass.');
+      const best = games.filter((g) => g.kind !== 'bout' && g.pick && g.pick.edge != null && g.pick.lean_name).sort((a, b) => b.pick.edge - a.pick.edge)[0];
       const min = state.latest && state.latest.thresholds ? state.latest.thresholds.play_min_edge : 0.025;
       if (best) s += ' Closest to a play: ' + best.pick.lean_name + ' at ' + (best.pick.edge >= 0 ? '+' : '\u2212') + Math.abs(best.pick.edge * 100).toFixed(1) + '% edge, against a ' + (min * 100).toFixed(1) + '% minimum.';
       sub = esc(s);
@@ -170,10 +172,23 @@
       ? '<p><b class="' + g.grade.grade.toLowerCase() + '">Result: ' + g.grade.grade + '</b>, ' + esc(g.grade.reason || '') +
         (g.grade.closing_odds != null ? '. Closing line ' + odds(g.grade.closing_odds) + (g.grade.clv != null ? ', closing-line value ' + (g.grade.clv * 100).toFixed(1) + '%' : '') : '') + '.</p>' : '';
     const inputs = Object.entries(p.inputs || {}).map(([k, v]) => esc(k.replace('_', ' ')) + (v.available ? '' : ' (unavailable)')).join(', ');
-    return '<p><b>' + esc(typo(p.headline)) + '</b></p>' + res +
+    const rt = L.resultText(g);
+    return (rt ? '<p class="res-line">' + esc(rt) + '</p>' : '') + '<p><b>' + esc(typo(p.headline)) + '</b></p>' + res +
       '<ul>' + (n.thesis || []).map((t) => '<li>' + esc(typo(t)) + '</li>').join('') + '</ul><dl>' + rows + '</dl>' +
       '<p class="fine">Coverage ' + Math.round(p.coverage * 100) + '%' + (p.unavailable && p.unavailable.length ? ', missing ' + esc(p.unavailable.join(', ')) : '') +
       '. Inputs: ' + inputs + '. Posted ' + esc(clock(p.published_utc)) + (p.tag === 'LATE' ? ' (late)' : '') + ', locked as <code>' + esc(p.hash) + '</code>.</p>';
+  }
+
+  /* The scoreboard on a play card: two lines for a team game, the winner and how it ended for a fight. */
+  function scoreBox(g) {
+    const r = L.result(g); if (!r) return '';
+    const label = '<span class="s-label' + (r.state === 'live' ? ' live' : '') + '">' + (r.state === 'live' ? 'Live' : 'Final') + '</span>';
+    if (r.kind === 'bout') {
+      const text = r.state === 'live' ? 'Fight in progress' : r.outcome === 'won' ? esc(r.winnerName) + ' won' : r.outcome === 'no_contest' ? 'No contest' : 'Draw';
+      return '<span class="score">' + label + '<span class="s-row win"><span class="s-name">' + text + '</span></span>' + (r.method ? '<span class="s-note">' + esc(r.method) + '</span>' : '') + '</span>';
+    }
+    const line = (side, o) => '<span class="s-row' + (r.winner === side ? ' win' : '') + '"><span class="s-name">' + esc(o.name) + '</span><span class="s-pts">' + o.pts + '</span></span>';
+    return '<span class="score">' + label + line('away', r.away) + line('home', r.home) + '</span>';
   }
 
   function playCard(g) {
@@ -192,7 +207,7 @@
     const why = p.model_prob != null && p.market_prob != null ? '<span class="c-why">Win chance: our model ' + pct(p.model_prob) + ', the market ' + pct(p.market_prob) + '.</span>' : '';
     return '<article class="card ' + cls + '"><button type="button" class="card-btn" data-id="' + esc(g.id) + '" aria-expanded="' + open + '">' +
       '<span class="c-meta"><span class="chip">' + esc(SPORTS[g.sport]) + '</span><span class="c-time">' + esc(clock(g.start_utc)) + '</span>' + (p.top_pick ? '<span class="chip top">\u2605 Top pick</span>' : '') + stateChip + '</span>' +
-      '<span class="c-pick"><span class="c-name">' + esc(p.selection_name) + '</span><span class="c-odds">' + odds(p.odds) + '</span></span><span class="c-vs">' + vs + '</span>' +
+      '<span class="c-pick"><span class="c-name">' + esc(p.selection_name) + '</span><span class="c-odds">' + odds(p.odds) + '</span></span><span class="c-vs">' + vs + '</span>' + scoreBox(g) +
       '<span class="tiles"><span class="tile risk"><span class="k">' + (gr ? 'Risked' : 'Risk') + '</span><span class="val">' + L.plain(p.units) + 'u</span><span class="meter">' + bars + '</span></span>' + second + edge + '</span>' + why +
       '<span class="c-foot"><span>Confidence ' + esc(p.confidence) + ' of 10</span><span class="c-more"><span class="mo-closed">Full analysis \u25BE</span><span class="mo-open">Hide \u25B4</span></span></span></button>' +
       '<div class="panel" data-open="' + open + '"><div><div class="detail">' + detail(g) + '</div></div></div></article>';
@@ -206,17 +221,24 @@
       l1 = esc(away(g));
       l2 = p.lean_name ? 'Leans ' + esc(p.lean_name) + (p.lean_side ? ' (' + p.lean_side + ')' : '') + (sig ? ', ' + esc(sig) : '') : esc(p.reason || 'No edge');
       const edge = p.edge != null && p.lean_name ? '<span class="big q">' + (p.edge >= 0 ? '+' : '\u2212') + Math.abs(p.edge * 100).toFixed(1) + '%</span>' : '';
-      const tail = g.status === 'final' && g.home_score != null ? Math.round(g.away_score) + dash + Math.round(g.home_score) : g.status === 'in_progress' ? 'Live' : edge ? 'edge' : '';
+      const tail = g.status === 'in_progress' ? 'Live' : edge ? 'edge' : '';
       out = edge + (tail ? '<span class="sub">' + tail + '</span>' : '');
+    } else if (kind === 'fight') {
+      const chance = L.chance(p.model_prob), recs = (p.signals || []).join(', ');
+      l1 = esc(g.home + ' vs ' + g.away);
+      l2 = [g.weight_class ? esc(g.weight_class) : '', p.lean_name ? 'Pick: ' + esc(p.lean_name) + (chance ? ', ' + chance : '') : esc(p.reason || 'No pick'), recs ? esc(recs) : ''].filter(Boolean).join(' \u00b7 ');
+      out = chance ? '<span class="big">' + chance + '</span><span class="sub">win chance</span>' : '';
     } else if (kind === 'waiting') {
       const m = mins(g.publish_at_utc);
       l1 = esc(away(g)); l2 = 'Analysis posts ' + esc(clock(g.publish_at_utc)) + (m > 0 ? ', in ' + (m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min') : ', due now');
     } else {
       l1 = esc(away(g));
       l2 = (g.missed ? 'Posting window missed, so it is not recorded' : ['cancelled', 'postponed'].includes(g.status) ? g.status[0].toUpperCase() + g.status.slice(1) : 'Not analysed');
-      if (g.status === 'final' && g.home_score != null) out = '<span class="sub">' + Math.round(g.away_score) + dash + Math.round(g.home_score) + '</span>';
     }
-    const inner = '<span class="when">' + esc(clock(g.start_utc)) + '<small>' + esc(SPORTS[g.sport]) + '</small></span><span class="what"><span class="l1">' + l1 + '</span><span class="l2">' + l2 + '</span></span><span class="out">' + out + '</span>';
+    const rt = L.resultText(g), hit = p ? L.leanHit(g) : null;
+    const l3 = rt ? '<span class="l3' + (g.status === 'in_progress' ? ' live' : '') + '">' + esc(rt) +
+      (hit === true ? ' <b class="w" title="The pick was right">\u2713</b>' : hit === false ? ' <b class="l" title="The pick was wrong">\u2717</b>' : '') + '</span>' : '';
+    const inner = '<span class="when">' + esc(clock(g.start_utc)) + '<small>' + esc(SPORTS[g.sport]) + '</small></span><span class="what"><span class="l1">' + l1 + '</span><span class="l2">' + l2 + '</span>' + l3 + '</span><span class="out">' + out + '</span>';
     if (!p) return '<div class="row"><div class="row-btn">' + inner + '</div></div>';
     return '<div class="row"><button type="button" class="row-btn" data-id="' + esc(g.id) + '" aria-expanded="' + open + '">' + inner + '</button>' +
       '<div class="panel" data-open="' + open + '"><div><div class="detail">' + detail(g) + '</div></div></div></div>';
@@ -231,16 +253,20 @@
     const f = games.filter((g) => state.filter === 'all' || g.sport === state.filter).sort((a, b) => (a.start_utc < b.start_utc ? -1 : a.start_utc > b.start_utc ? 1 : a.id < b.id ? -1 : 1));
     const plays = f.filter((g) => g.pick && g.pick.verdict === 'PLAY').sort((a, b) => (b.pick.top_pick - a.pick.top_pick) || (a.start_utc < b.start_utc ? -1 : 1));
     const allPassed = f.filter((g) => g.pick && g.pick.verdict !== 'PLAY');
-    const bare = allPassed.filter((g) => g.pick.model_prob == null);
-    const passed = allPassed.filter((g) => g.pick.model_prob != null).sort((a, b) => ((b.pick.edge == null ? -9 : b.pick.edge) - (a.pick.edge == null ? -9 : a.pick.edge)) || (a.start_utc < b.start_utc ? -1 : 1));
+    const fights = allPassed.filter((g) => g.kind === 'bout' && g.pick.model_prob != null);
+    const rest = allPassed.filter((g) => !(g.kind === 'bout' && g.pick.model_prob != null));
+    const bare = rest.filter((g) => g.pick.model_prob == null);
+    const passed = rest.filter((g) => g.pick.model_prob != null).sort((a, b) => ((b.pick.edge == null ? -9 : b.pick.edge) - (a.pick.edge == null ? -9 : a.pick.edge)) || (a.start_utc < b.start_utc ? -1 : 1));
     const waiting = f.filter((g) => !g.pick && !g.missed && g.status === 'scheduled');
     const other = f.filter((g) => !g.pick && !(!g.missed && g.status === 'scheduled'));
     const rows = (list, kind) => '<div class="group-card">' + list.map((g) => row(g, kind)).join('') + '</div>';
     const section = (title, count, body, note) => '<section class="group"><h2>' + title + ' <span class="count">' + count + '</span>' + (note ? '<span class="note">' + note + '</span>' : '') + '</h2>' + body + '</section>';
     const fold = (sec, title, count, body, note, dflt) => '<details class="fold" data-sec="' + sec + '"' + ((state.sec[sec] == null ? dflt : state.sec[sec]) ? ' open' : '') + '><summary><span>' + title + '</span>' +
       (count !== '' ? ' <span class="count">' + count + '</span>' : '') + (note ? '<span class="note">' + note + '</span>' : '') + '</summary>' + body + '</details>';
+    const cards = {}; fights.forEach((g) => { const k = g.event_name || g.id; (cards[k] = cards[k] || []).push(g); });
+    const fightSections = Object.keys(cards).map((k) => section(esc(cards[k][0].event_name || 'Fight card'), cards[k].length, rows(cards[k], 'fight'), 'predictions only, no bets')).join('');
     el.innerHTML = '<div class="' + (state.animate ? 'enter' : '') + '">' +
-      (plays.length ? section('Plays', plays.length, plays.map(playCard).join(''), 'suggested risk on each pick') : '') +
+      (plays.length ? section('Plays', plays.length, plays.map(playCard).join(''), 'suggested risk on each pick') : '') + fightSections +
       (passed.length ? fold('passed', 'Passed', passed.length, rows(passed, 'passed'), 'no bet recommended', !plays.length) : '') +
       (bare.length ? fold('bare', bare.length + (bare.length === 1 ? ' game' : ' games') + ' without odds or enough data', '', rows(bare, 'passed'), '', false) : '') +
       (waiting.length ? section('Waiting for analysis', waiting.length, rows(waiting, 'waiting')) : '') +

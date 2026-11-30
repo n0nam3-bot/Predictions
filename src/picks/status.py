@@ -29,6 +29,20 @@ def _cooling(cool, name, now):
     return (" Cooling down: " + ", ".join(out) + ".") if out else ""
 
 
+def _llm_hint(name, error, many):
+    """What to do about a failed AI provider. A 402 or 403 is about the account or key, never about the model name."""
+    e = error or ""
+    if "HTTP 402" in e or "need a subscription" in e.lower():
+        if name == "mistral":
+            return ("This is the account, not the model name: Mistral has no plan on it yet. Open console.mistral.ai, then Admin, "
+                    "Subscription, and start the free Experiment plan (it needs a phone number, no card). Nothing changes here.")
+        return "This is the account, not the model name: the provider wants a plan or credit."
+    if "HTTP 401" in e or "HTTP 403" in e:
+        return "The provider refused the key. Check the GitHub secret for a typo or a revoked key."
+    return ("It switches models by itself. If it says 404, a model name in config.yaml is out of date." if many
+            else "If it says 404, the model name in config.yaml is out of date.")
+
+
 def compute(store, cfg, now, env):
     now = parse_utc(now)
     items = []
@@ -73,6 +87,14 @@ def compute(store, cfg, now, env):
     else:
         add("Odds", "The Odds API", "ok", f"Working. {used[0]['used']} of {used[0]['cap']} credits used this month.")
 
+    bouts = store.q("SELECT odds_json FROM games WHERE kind = 'bout' AND status = 'scheduled' AND start_utc BETWEEN ? AND ?",
+                    (lo, iso(now + timedelta(days=4))))
+    if bouts:
+        have_b = sum(1 for r in bouts if r["odds_json"] and json.loads(r["odds_json"]).get("home_ml") is not None)
+        add("Odds", "Fight odds", "ok" if have_b == len(bouts) else "warn" if have_b else "idle",
+            f"{have_b} of {len(bouts)} upcoming fights have a line. ESPN is read first and The Odds API fills gaps when the card comes due; "
+            "a fight with no line still gets a records-only lean.")
+
     # --- AI text
     st = _snap(store, "llm_status", {})
     cool = _snap(store, "llm_cooldown", {})
@@ -90,9 +112,7 @@ def compute(store, cfg, now, env):
         elif info.get("error_utc") and info["error_utc"] >= info.get("ok_utc", ""):
             conf = cfg.get("llm", {}).get(name, {})
             many = len(conf.get("models") or []) > 1 or conf.get("discover")
-            add("AI text", label, "bad", f"Last call failed: {info['error'][:120]}.{_cooling(cool, name, now)} "
-                + ("It switches models by itself. If it says 404, a model name in config.yaml is out of date." if many
-                   else "If it says 404, the model name in config.yaml is out of date."))
+            add("AI text", label, "bad", f"Last call failed: {info['error'][:120]}.{_cooling(cool, name, now)} " + _llm_hint(name, info["error"], many))
         elif info.get("ok_utc"):
             working.append(label)
             add("AI text", label, "ok", f"Working. {q['used'] if q else 0} of {cap} calls today, last success {_ago(now, info['ok_utc'])}"
@@ -117,6 +137,11 @@ def compute(store, cfg, now, env):
     thin = [s for s, n in need.items() if counts.get(s, 0) < n]
     add("Data", "Finished games stored", "warn" if thin else "ok" if counts else "idle",
         ", ".join(rated) + (f". Too few for ratings in {', '.join(x.upper() for x in thin)}: the updater loads more history by itself, or run the backfill task." if thin else "."))
+    stale = store.q("SELECT COUNT(*) AS n FROM games WHERE status IN ('scheduled','in_progress','delayed','suspended') "
+                    "AND start_utc < ? AND start_utc > ?", (iso(now - timedelta(hours=8)), iso(now - timedelta(days=3))))[0]["n"]
+    add("Data", "Final scores", "warn" if stale else "ok",
+        f"{stale} games that started over 8 hours ago still show no result. Scores are refreshed every few minutes while games are on; "
+        "if this stays, check the Game feeds row." if stale else "Every game that started more than 8 hours ago has a result.")
     bf = {k.split(":")[1]: v for k, v in sources.items() if k.startswith("backfill:") and k.split(":")[1] in live}
     complete = _snap(store, "backfill_complete", None)
     badbf = [f"{k.upper()}: {v['detail']}" for k, v in bf.items() if not v["ok"]]
@@ -153,6 +178,19 @@ def compute(store, cfg, now, env):
     done = {k: v for k, v in bt.items() if v.get("games")}
     add("Data", "Rating check", "ok" if done else "idle",
         "; ".join(f"{k.upper()} {v['accuracy'] * 100:.1f}% of {v['games']} winners (naive log loss {v['baseline_log_loss']}, ours {v['log_loss']})" for k, v in done.items()) if done else "Not run yet. Run the backfill task.")
+
+    called = n_called = 0
+    for r in store.q("SELECT p.payload_json, g.winner FROM picks p JOIN games g ON g.id = p.game_id "
+                     "WHERE g.kind = 'bout' AND g.status = 'final' AND g.winner IN ('home', 'away')"):
+        side = json.loads(r["payload_json"]).get("lean_side")
+        if side in ("home", "away"):
+            n_called += 1
+            called += side == r["winner"]
+    if n_called:
+        add("Data", "Fight predictions", "info", f"{called} of {n_called} winners called ({100 * called / n_called:.0f}%) from the official records alone. "
+            "A coin gets about 50%. Judge it over a few hundred fights.")
+    else:
+        add("Data", "Fight predictions", "idle", "No fight with a prediction and a result yet. A card is posted 90 minutes before its first bout.")
 
     # --- system
     ledger = _snap(store, "ledger_check", {})

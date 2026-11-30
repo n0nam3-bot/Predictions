@@ -32,9 +32,9 @@ def classify(kind, start_utc, now, published, cfg):
     return DUE
 
 
-def publish_target(kind, start_utc):
-    """The moment the analysis is meant to go out (T-30 team, T-90 MMA card)."""
-    minutes = 30 if kind == "team" else 90
+def publish_target(kind, start_utc, cfg=None):
+    """The moment the analysis is meant to go out: config `timing` (T-30 team, T-90 for the first bout of a card)."""
+    minutes = ((cfg or {}).get("timing", {}).get(kind) or {}).get("due_minutes") or (30 if kind == "team" else 90)
     return parse_utc(start_utc) - timedelta(minutes=minutes)
 
 

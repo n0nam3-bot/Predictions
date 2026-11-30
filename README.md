@@ -2,7 +2,7 @@
 
 **New chat or contributor? Read [`docs/HANDOFF.md`](docs/HANDOFF.md) first.** It is the living record of how everything works, the roadmap and the known issues.
 
-A free, self-updating site that posts pre-game analysis for MLB, NFL, NBA, NHL, UFC and DWCS about 30 minutes before each team game and 90 minutes before the first bout of a card, grades every pick, and keeps a public win-loss-void record. No visitor ever clicks “run”.
+A free, self-updating site that posts pre-game analysis for MLB, NFL, college football, NBA, NHL, UFC and DWCS about 30 minutes before each team game and 90 minutes before the first bout of a card, shows the final score of every game, grades every PLAY, and keeps a public win-loss-void record. No visitor ever clicks “run”.
 
 How it fits together (all free tiers):
 - **GitHub Actions** is the clock: `schedule`, `tick`, `grade`, `ledger`, and `inbox` (applies zip uploads).
@@ -13,9 +13,9 @@ Visitors can step through any date with the date control: today updates live, pa
 
 Start here: [`docs/SETUP_PHONE.md`](docs/SETUP_PHONE.md). Rules and limits: [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md). Feeds: [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md). Problems: [`docs/RUNBOOK.md`](docs/RUNBOOK.md).
 
-## Honest status (v0.3)
+## Honest status (v0.4)
 Working: zip inbox, store, hash-chained ledger, timing windows, grading, records, validator, Elo rating model from stored scores, injury filtering, ESPN parsers, odds fallback, read-only API, date picker, site.
-Not done: starting goalies and pitchers, lineups, player-level injury impact, travel, fighter data, spread and total picks, validation against closing lines. Run `backfill` first: ratings, rest and form all need stored games. The model is experimental and mostly passes by design.
+Not done: starting goalies and pitchers, lineups, player-level injury impact, travel, fighter data beyond official records (fights are predicted from records and never bet), college injuries (so college football is never bet), spread and total picks, validation against closing lines. Run `backfill` first: ratings, rest and form all need stored games. The model is experimental and mostly passes by design.
 
 ## Develop
 ```

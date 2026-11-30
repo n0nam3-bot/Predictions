@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 from . import decide, facts, grading, ledger, market, model, narrative, ratings as ratings_mod, records, timing
 from .timing import DUE, LATE, MISSED, iso, parse_utc
 
-SPORT_ORDER = ["mlb", "nfl", "nba", "nhl", "ufc", "dwcs"]
+SPORT_ORDER = ["mlb", "nfl", "ncaaf", "nba", "nhl", "ufc", "dwcs"]
 
 
 def et_day(now, cfg):
@@ -36,19 +36,26 @@ def heartbeat(store, kind, now, detail=None):
     store.x("DELETE FROM heartbeat WHERE id <= (SELECT MAX(id) FROM heartbeat) - 300")
 
 
+UPSERT_SQL = ("INSERT INTO games (id, sport, kind, event_id, event_name, start_utc, home, away, venue, status, home_score, "
+              "away_score, winner, method, home_record, away_record, odds_json, neutral, meta_json, updated_utc) "
+              "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
+              "ON CONFLICT(id) DO UPDATE SET start_utc=excluded.start_utc, status=excluded.status, "
+              "home_score=excluded.home_score, away_score=excluded.away_score, winner=excluded.winner, "
+              "method=excluded.method, home_record=excluded.home_record, away_record=excluded.away_record, "
+              "venue=excluded.venue, event_name=excluded.event_name, neutral=excluded.neutral, "
+              "meta_json=COALESCE(excluded.meta_json, games.meta_json), "
+              "odds_json=COALESCE(excluded.odds_json, games.odds_json), updated_utc=excluded.updated_utc")
+
+
+def _upsert_args(g, now):
+    return (g["id"], g["sport"], g["kind"], g.get("event_id"), g.get("event_name"), g["start_utc"], g["home"], g["away"],
+            g.get("venue"), g["status"], g.get("home_score"), g.get("away_score"), g.get("winner"), g.get("method"),
+            g.get("home_record"), g.get("away_record"), json.dumps(g["odds"]) if g.get("odds") else None,
+            1 if g.get("neutral") else 0, json.dumps(g["meta"], separators=(",", ":")) if g.get("meta") else None, iso(now))
+
+
 def upsert_game(store, g, now):
-    store.x(
-        "INSERT INTO games (id, sport, kind, event_id, event_name, start_utc, home, away, venue, status, home_score, "
-        "away_score, winner, method, home_record, away_record, odds_json, updated_utc) "
-        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
-        "ON CONFLICT(id) DO UPDATE SET start_utc=excluded.start_utc, status=excluded.status, "
-        "home_score=excluded.home_score, away_score=excluded.away_score, winner=excluded.winner, "
-        "method=excluded.method, home_record=excluded.home_record, away_record=excluded.away_record, "
-        "venue=excluded.venue, event_name=excluded.event_name, "
-        "odds_json=COALESCE(excluded.odds_json, games.odds_json), updated_utc=excluded.updated_utc",
-        (g["id"], g["sport"], g["kind"], g.get("event_id"), g.get("event_name"), g["start_utc"], g["home"], g["away"],
-         g.get("venue"), g["status"], g.get("home_score"), g.get("away_score"), g.get("winner"), g.get("method"),
-         g.get("home_record"), g.get("away_record"), json.dumps(g["odds"]) if g.get("odds") else None, iso(now)))
+    store.x(UPSERT_SQL, _upsert_args(g, now))
     o = g.get("odds")
     if o and g["status"] == "scheduled" and parse_utc(g["start_utc"]) > parse_utc(now):
         last = store.q("SELECT home_ml, away_ml, spread_home, total FROM odds_snapshots WHERE game_id = ? "
@@ -90,8 +97,8 @@ def refresh_days(store, source, cfg, now, pairs, ok_pairs=None):
 
 def refresh_injuries(store, source, cfg, now, sports):
     for sport in sorted(sports):
-        if cfg["sports"][sport]["kind"] != "team":
-            continue
+        if cfg["sports"][sport]["kind"] != "team" or cfg["sports"][sport].get("injuries") is False:
+            continue                                      # bouts, and college football (ESPN has no injury report for it)
         try:
             data = source.fetch_injuries(sport)
             if data:
@@ -109,22 +116,6 @@ def run_schedule(store, source, cfg, now, back=7, fwd=2):
     refresh_injuries(store, source, cfg, now, set(feeds(cfg)))
     build_snapshots(store, cfg, now)
     return {"games_upserted": n}
-
-
-UPSERT_SQL = ("INSERT INTO games (id, sport, kind, event_id, event_name, start_utc, home, away, venue, status, home_score, "
-              "away_score, winner, method, home_record, away_record, odds_json, updated_utc) "
-              "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
-              "ON CONFLICT(id) DO UPDATE SET start_utc=excluded.start_utc, status=excluded.status, "
-              "home_score=excluded.home_score, away_score=excluded.away_score, winner=excluded.winner, "
-              "method=excluded.method, home_record=excluded.home_record, away_record=excluded.away_record, "
-              "venue=excluded.venue, event_name=excluded.event_name, "
-              "odds_json=COALESCE(excluded.odds_json, games.odds_json), updated_utc=excluded.updated_utc")
-
-
-def _upsert_args(g, now):
-    return (g["id"], g["sport"], g["kind"], g.get("event_id"), g.get("event_name"), g["start_utc"], g["home"], g["away"],
-            g.get("venue"), g["status"], g.get("home_score"), g.get("away_score"), g.get("winner"), g.get("method"),
-            g.get("home_record"), g.get("away_record"), json.dumps(g["odds"]) if g.get("odds") else None, iso(now))
 
 
 def upsert_games_bulk(store, games, now, batch=60):
@@ -214,7 +205,7 @@ def run_backfill(store, source, cfg, now, days=240, budget_minutes=10, log=print
                 break
         put_snapshot(store, "backfill_done", sorted(done), now)
         if not partial and not any(v["failed"] for v in by_sport.values()):
-            put_snapshot(store, "backfill_complete", {"at": iso(now), "days": days}, now)
+            put_snapshot(store, "backfill_complete", {"at": iso(now), "days": days, "sports": sorted(feeds(cfg))}, now)
     else:
         pairs = {(s, today - timedelta(days=d)) for s in feeds(cfg) for d in range(1, days + 1)}
         n = refresh_days(store, source, cfg, now, pairs)
@@ -228,7 +219,8 @@ def run_backfill(store, source, cfg, now, days=240, budget_minutes=10, log=print
 def _row_game(row, odds):
     keys = ("id", "sport", "kind", "event_id", "event_name", "start_utc", "home", "away", "venue", "status",
             "home_score", "away_score", "winner", "method", "home_record", "away_record")
-    return {**{k: row[k] for k in keys}, "odds": odds}
+    meta = json.loads(row["meta_json"]) if row.get("meta_json") else None
+    return {**{k: row[k] for k in keys}, "neutral": row.get("neutral") or 0, "meta": meta, "odds": odds}
 
 
 def fill_missing_odds(store, odds_source, cfg, now, games):
@@ -306,6 +298,22 @@ def publish_game(store, cfg, now, g, state, chain=None, cache=None):
     return saved
 
 
+def refresh_live(store, source, cfg, now, gap_min=8, back_hours=18):
+    """Keep scores and results fresh for the page. Games that have started but are not final are refreshed from the scoreboard
+    (one request per sport and day) at most every `gap_min` minutes, so a final score shows within minutes instead of at the
+    next 3-hourly schedule run. Returns the number of (sport, day) scoreboards that loaded."""
+    t = parse_utc(now)
+    rows = store.q("SELECT sport, start_utc FROM games WHERE status IN ('scheduled','in_progress','delayed','suspended') "
+                   "AND start_utc < ? AND start_utc > ? AND updated_utc < ?",
+                   (iso(t), iso(t - timedelta(hours=back_hours)), iso(t - timedelta(minutes=gap_min))))
+    pairs = {(r["sport"], et_day(r["start_utc"], cfg)) for r in rows}
+    if not pairs:
+        return 0
+    ok = set()
+    refresh_days(store, source, cfg, now, pairs, ok_pairs=ok)
+    return len(ok)
+
+
 def capture_closing(store, source, cfg, now, window_min=7, gap_min=2):
     """Refresh the odds of games that already have a pick and start within `window_min` minutes, so the last odds
     snapshot before the start is a real closing line. Without it the only prices stored are from posting time (about
@@ -359,6 +367,11 @@ def run_tick(store, source, cfg, now, chain=None, odds_source=None):
             if publish_game(store, cfg, now, fresh, state, chain, rcache):
                 stats["published"] += 1
                 stats["late"] += state == LATE
+    try:
+        stats["live"] = refresh_live(store, source, cfg, now)
+    except Exception as exc:                                    # scores are a courtesy: never let them hold up a pick
+        stats["live"] = 0
+        _note_source(store, "live", False, str(exc)[:160], now)
     try:
         stats["closing"] = capture_closing(store, source, cfg, now)
     except Exception as exc:                                    # never let this hold up a pick
@@ -476,10 +489,13 @@ def build_snapshots(store, cfg, now):
         p = picks.get(g["id"])
         kind = "team" if g["kind"] == "team" else "mma"
         anchor = first_bout.get(g["event_id"], g["start_utc"]) if kind == "mma" else g["start_utc"]
+        meta = json.loads(g["meta_json"]) if g.get("meta_json") else {}
         item = {"id": g["id"], "sport": g["sport"], "kind": g["kind"], "event_name": g["event_name"],
                 "start_utc": g["start_utc"], "home": g["home"], "away": g["away"], "venue": g["venue"],
                 "status": g["status"], "home_score": g["home_score"], "away_score": g["away_score"],
-                "winner": g["winner"], "publish_at_utc": iso(timing.publish_target(kind, anchor)), "pick": None,
+                "winner": g["winner"], "method": g.get("method"), "neutral": bool(g.get("neutral")),
+                "weight_class": meta.get("weight_class"), "rounds": meta.get("rounds"),
+                "publish_at_utc": iso(timing.publish_target(kind, anchor, cfg)), "pick": None,
                 "grade": None, "missed": bool(g["missed"])}
         if p:
             item["pick"] = _pick_view(p, json.loads(p["payload_json"]))

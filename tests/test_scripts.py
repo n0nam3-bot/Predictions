@@ -96,3 +96,14 @@ def test_setup_check_missing_then_complete():
         assert "MISSING" in text
     finally:
         fake.close()
+
+
+def test_audit_asks_for_college_groups_and_for_the_cards_a_fight_model_needs():
+    from datetime import date
+    cfg = source_audit.config.load()
+    urls = {name: url for name, url, _ in source_audit.targets(cfg, date(2026, 11, 29))}          # a Sunday
+    assert urls["ESPN scoreboard ncaaf"].endswith("dates=20261129&limit=300&groups=80")
+    assert "groups" not in urls["ESPN scoreboard ncaaf without groups"]
+    assert urls["ESPN scoreboard ufc (current card)"].endswith("/mma/ufc/scoreboard")
+    assert urls["ESPN scoreboard ufc (last Saturday)"].endswith("dates=20261128&limit=300")
+    assert "ESPN scoreboard nba without groups" not in urls

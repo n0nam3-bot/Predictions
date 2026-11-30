@@ -138,7 +138,32 @@ def connect(env=None, write=True):
     return None
 
 
+# Columns added after the first release. CREATE TABLE IF NOT EXISTS never alters a table that already exists, so a database
+# created by an older version gets them here. Keep db/schema.sql in step: a fresh database has them from the start.
+NEW_COLUMNS = [("games", "neutral", "INTEGER NOT NULL DEFAULT 0"), ("games", "meta_json", "TEXT")]
+
+
+def ensure_columns(store):
+    """Add every column in NEW_COLUMNS that the table does not have yet. Safe to run on every call. Returns what was added."""
+    added = []
+    for table, col, decl in NEW_COLUMNS:
+        try:
+            have = {r["name"] for r in store.q(f"PRAGMA table_info({table})")}
+        except Exception:                       # cannot look: try the ALTER and accept "duplicate column"
+            have = None
+        if have is not None and col in have:
+            continue
+        try:
+            store.x(f"ALTER TABLE {table} ADD COLUMN {col} {decl}")
+            added.append(f"{table}.{col}")
+        except Exception as exc:
+            if "duplicate column" not in str(exc).lower():
+                raise
+    return added
+
+
 def migrate(store):
     stmts = schema_statements()
     store.many([(s, ()) for s in stmts])
+    ensure_columns(store)
     return len(stmts)

@@ -37,12 +37,26 @@ function validDate(s) {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
 }
 
-const SELECT = 'SELECT g.id, g.sport, g.kind, g.event_id, g.event_name, g.start_utc, g.home, g.away, g.venue, g.status, ' +
-  'g.home_score, g.away_score, g.winner, g.missed, p.verdict, p.tag, p.market, p.selection, p.odds, p.fair_odds, ' +
+// `neutral` and `meta_json` were added in 0.4.0. The pipeline adds them to the database on its next run, which can be a few
+// minutes after a deploy, so a database that does not have them yet is read with the older column list (see selectGames).
+const COLUMNS = 'g.id, g.sport, g.kind, g.event_id, g.event_name, g.start_utc, g.home, g.away, g.venue, g.status, ' +
+  'g.home_score, g.away_score, g.winner, g.method, g.missed, ';
+const PICK_COLUMNS = 'p.verdict, p.tag, p.market, p.selection, p.odds, p.fair_odds, ' +
   'p.model_prob, p.market_prob, p.edge, p.units, p.confidence, p.top_pick, p.coverage, p.published_utc, p.payload_json, ' +
   'p.hash, gr.grade, gr.reason AS grade_reason, gr.profit_units, gr.closing_odds, gr.clv ' +
   'FROM games g LEFT JOIN picks p ON p.game_id = g.id LEFT JOIN grades gr ON gr.pick_id = p.id ' +
   'WHERE g.start_utc >= ? AND g.start_utc < ? ORDER BY g.start_utc, g.id';
+const SELECT = 'SELECT ' + COLUMNS + 'g.neutral, g.meta_json, ' + PICK_COLUMNS;
+const SELECT_LEGACY = 'SELECT ' + COLUMNS + PICK_COLUMNS;
+
+async function selectGames(query, lo, hi) {
+  try {
+    return await query(SELECT, [lo, hi]);
+  } catch (err) {
+    if (!/no such column/i.test(String(err && err.message))) throw err;
+    return query(SELECT_LEGACY, [lo, hi]);
+  }
+}
 
 function shapeRows(rows) {
   const first = {};
@@ -50,9 +64,12 @@ function shapeRows(rows) {
   return rows.map((r) => {
     const anchor = r.kind === 'bout' ? first[r.event_id] : r.start_utc;
     const lead = (r.kind === 'bout' ? 90 : 30) * 60000;
+    let meta = {};
+    try { meta = r.meta_json ? JSON.parse(r.meta_json) : {}; } catch (e) { meta = {}; }
     const game = {
       id: r.id, sport: r.sport, kind: r.kind, event_name: r.event_name, start_utc: r.start_utc, home: r.home, away: r.away,
       venue: r.venue, status: r.status, home_score: r.home_score, away_score: r.away_score, winner: r.winner,
+      method: r.method || null, neutral: !!r.neutral, weight_class: meta.weight_class || null, rounds: meta.rounds || null,
       publish_at_utc: new Date(Date.parse(anchor) - lead).toISOString().replace('.000Z', 'Z'), pick: null, grade: null, missed: !!r.missed,
     };
     if (r.verdict) {
@@ -72,4 +89,4 @@ function shapeRows(rows) {
   });
 }
 
-module.exports = { etBounds, todayKey, addDays, validDate, shapeRows, SELECT, TZ };
+module.exports = { etBounds, todayKey, addDays, validDate, shapeRows, selectGames, SELECT, SELECT_LEGACY, TZ };

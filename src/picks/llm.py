@@ -92,6 +92,41 @@ def call_mistral(key, model, system, user):
     return _openai_compat("https://api.mistral.ai/v1/chat/completions", key, model, system, user)
 
 
+MISTRAL_SKIP = ("embed", "moderation", "ocr", "transcri", "voxtral", "codestral", "devstral", "magistral", "pixtral", "saba", "realtime", "tts")
+MISTRAL_RANK = ("small", "medium", "ministral", "large")
+
+
+def mistral_candidates(listing):
+    """Chat models in a /v1/models answer, as `-latest` aliases (Mistral keeps those pointing at the current version, so a
+    renamed model is found without editing config.yaml). Small before medium before the rest: the free plan counts
+    each model separately and this job needs speed, not size."""
+    found = []
+    for m in listing.get("data", []) if isinstance(listing, dict) else []:
+        mid = str(m.get("id", ""))
+        low = mid.lower()
+        caps = m.get("capabilities") or {}
+        if not low.endswith("-latest") or caps.get("completion_chat") is False or any(w in low for w in MISTRAL_SKIP):
+            continue
+        found.append(mid)
+
+    def rank(name):
+        low = name.lower()
+        return (next((i for i, w in enumerate(MISTRAL_RANK) if w in low), len(MISTRAL_RANK)), name)
+
+    return sorted(set(found), key=rank)
+
+
+def discover_mistral(key):
+    """Names of the chat models this Mistral key can call right now. HTTP 402 here means the account has no plan."""
+    r = requests.get("https://api.mistral.ai/v1/models", headers={"Authorization": f"Bearer {key}"}, timeout=(10, 15))
+    if r.status_code >= 400:
+        raise LLMUnavailable(f"HTTP {r.status_code} listing models")
+    return mistral_candidates(r.json())
+
+
+call_mistral.discover = discover_mistral
+
+
 def call_openrouter(key, model, system, user):
     return _openai_compat("https://openrouter.ai/api/v1/chat/completions", key, model, system, user)
 
@@ -148,6 +183,7 @@ class Chain:
         self.clock = clock
         self._cool = None
         self._disc = None          # discovered model lists, read from the database once per run
+        self.t0 = clock()          # the run's start, for the llm.tick_seconds budget
 
     def available(self):
         return [p for p in self.providers if self.env.get(p[1]) and p[0] in self.cfg]
@@ -191,7 +227,7 @@ class Chain:
         e = self._cooldowns().get(f"{name}/{model}")
         return e["until"] if e and e["until"] > iso(self.now) else None
 
-    def _fail(self, name, model, exc):
+    def _fail(self, name, model, exc, siblings=()):
         kind, base = classify(exc)
         cool, key = self._cooldowns(), f"{name}/{model}"
         n = cool.get(key, {}).get("n", 0) + 1
@@ -199,7 +235,13 @@ class Chain:
             secs = base
         else:
             secs = min(max(base * 2 ** (n - 1), (retry_after(exc) or 0) + 2), 21600)
-        cool[key] = {"until": iso(parse_utc(self.now) + timedelta(seconds=secs)), "n": n, "why": str(exc)[:80]}
+        entry = {"until": iso(parse_utc(self.now) + timedelta(seconds=secs)), "n": n, "why": str(exc)[:80]}
+        cool[key] = entry
+        if kind == "auth":                    # a refused key or an account with no plan fails for every model of the provider
+            for other in siblings:
+                old = cool.get(f"{name}/{other}")
+                if not old or old.get("until", "") < entry["until"]:
+                    cool[f"{name}/{other}"] = {**entry, "n": 1}
         self._put("llm_cooldown", cool)
         return kind
 
@@ -210,7 +252,7 @@ class Chain:
 
     # ---- which models to try
     def _extra_models(self, name, fn, key):
-        """Models the provider's own list says this key can call (Gemini only), cached for 12 hours."""
+        """Models the provider's own list says this key can call (Gemini and Mistral), cached for 12 hours."""
         disc = getattr(fn, "discover", None)
         if not disc or not self.cfg[name].get("discover"):
             return []
@@ -235,6 +277,9 @@ class Chain:
 
     def generate(self, system, user):
         errors, started = [], self.clock()
+        budget = float(self.cfg.get("tick_seconds") or 0)
+        if budget and started - self.t0 > budget:       # a busy slate must not run into the workflow's 15-minute limit
+            raise LLMUnavailable("this run has used its AI text time; the rest of its picks use the template")
         limit = float(self.cfg.get("max_seconds", 45))
         for name, env_key, fn in self.available():
             cap = self.cfg[name]["daily_cap"]
@@ -242,7 +287,8 @@ class Chain:
                 errors.append(f"{name}: over 85% of daily budget")
                 continue
             key, failed = self.env[env_key].strip(), []
-            for model in self.models(name, fn, key):
+            mods = self.models(name, fn, key)
+            for model in mods:
                 if self.cooling_until(name, model):
                     continue
                 left = limit - (self.clock() - started)
@@ -254,7 +300,7 @@ class Chain:
                     text = fn(key, model, system, user)
                 except Exception as exc:
                     failed.append(f"{model}: {str(exc)[:70]}")
-                    if self._fail(name, model, exc) == "auth":
+                    if self._fail(name, model, exc, [m for m in mods if m != model]) == "auth":
                         break                         # every model of this provider will say the same
                     continue
                 finally:

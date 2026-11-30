@@ -79,14 +79,15 @@ def test_postponed_game_is_not_published(s):
     assert pipeline.run_tick(s, src, CFG, start - timedelta(minutes=30))["published"] == 0
 
 
-def test_mma_card_publishes_whole_card_at_t95_of_first_bout(s):
+def test_mma_card_publishes_whole_card_at_t90_of_first_bout(s):
     first = T0 + timedelta(hours=5)
     bouts = [game(f"b{i}", first + timedelta(hours=i), sport="ufc", home=f"A{i} Fighter", away=f"B{i} Fighter",
                   kind="bout", event_id="E1", event_name="Demo Card", odds=None) for i in range(4)]
     src = Src(bouts)
     pipeline.run_schedule(s, src, CFG, T0)
     assert pipeline.run_tick(s, src, CFG, first - timedelta(minutes=100))["published"] == 0
-    assert pipeline.run_tick(s, src, CFG, first - timedelta(minutes=93))["published"] == 4
+    assert pipeline.run_tick(s, src, CFG, first - timedelta(minutes=93))["published"] == 0       # not yet: the card is due at T-90
+    assert pipeline.run_tick(s, src, CFG, first - timedelta(minutes=89))["published"] == 4
     assert {p["verdict"] for p in s.q("SELECT verdict FROM picks")} == {"PASS"}                 # no market -> PASS
     latest = pipeline.get_snapshot(s, "latest")
     assert all(g["pick"]["verdict"] == "PASS" for g in latest["games"])
