@@ -29,7 +29,7 @@ def test_template_only_uses_packet_facts():
         p, m, d = build(hist)
         n = narrative.template(p, m, d)
         assert narrative.validate_all(n, p, m, d) == []
-        assert len(n["thesis"]) == 3 and n["headline"].startswith(("Pass", "PLAY"))
+        assert len(n["thesis"]) == 3 and n["headline"].startswith(("No bet", "Our pick"))
 
 
 def test_template_flags_unavailable_inputs():
@@ -131,3 +131,36 @@ def test_the_template_passes_the_validator_even_when_no_value_happens_to_be_seve
     n = narrative.template(p, m, d)
     assert "last 7 days" in n["context"]
     assert narrative.validate_all(n, p, m, d) == []
+
+
+JARGON = ("Elo", "no-vig", "moneyline", "vig ", "Coverage", "critical inputs", "pseudo", "sanity cap", "closing-line")
+
+
+def test_the_written_analysis_is_plain_english_and_says_what_it_does_not_check():
+    """The owner could not read 'Elo', 'no-vig', 'coverage' and 'moneyline'. The template (and the AI prompt) use everyday words."""
+    for hist in (True, False):
+        p, m, d = build(hist)
+        n = narrative.template(p, m, d)
+        text = " ".join([n[k] for k in narrative.SECTIONS] + n["thesis"] + [n["headline"], d["reason"] or ""])
+        assert not [w for w in JARGON if w in text], [w for w in JARGON if w in text]
+        assert any(w in n["headline"] for w in ("No bet", "Our pick"))
+        assert "We do not check late scratches" in n["thesis"][2]                         # the sport's blind spot is stated on every card
+        assert "kinds of data" in n["thesis"][2] and p["data_check"]["total"] == 5
+        assert p["data_check"]["available"] == sum(1 for v in p["inputs"].values() if v["value"] is not None)
+    assert "never bet" in narrative.PERSONA and "plain, everyday English" in narrative.PERSONA
+
+
+def test_the_hockey_text_names_the_goalie_and_a_neutral_game_says_so():
+    p, m, d = build()
+    p["game"].update(sport="nhl")
+    p["inputs"]["ratings"]["value"]["neutral"] = True
+    n = narrative.template(p, m, d)
+    assert "We do not know who starts in goal" in n["risk"] and "We do not check starting goalies" in n["thesis"][2]
+    assert "neutral site, so neither team gets a home advantage" in n["matchup"]
+
+
+def test_the_ai_prompt_asks_for_plain_beginner_language_and_the_word_unavailable():
+    p, m, d = build()
+    system, user = narrative.llm_prompt(p, m, d, narrative.template(p, m, d))
+    assert "never bet before" in system and "'the bookmaker's price' instead of 'moneyline'" in system and "unavailable" in system
+    assert "plain, friendly language for a beginner" in user and "no new numbers" in user

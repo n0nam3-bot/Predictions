@@ -77,8 +77,8 @@ def test_status_reaches_the_public_health_snapshot(tmp_path):
 def test_signals_are_short_and_grounded():
     p = packet()
     sig = narrative.signals(p, None)
-    assert "Home rated higher by 60" in sig
-    assert "Away on a back-to-back" in sig and len(sig) <= 3 and not any("Harbor" in x for x in sig)
+    assert "Home team rated stronger by 60 points" in sig
+    assert "Away team plays a second day in a row" in sig and len(sig) <= 3 and not any("Harbor" in x for x in sig)
     p["inputs"]["ratings"]["value"] = None
     p["inputs"]["schedule_rest"]["value"] = None
     p["inputs"]["recent_form"]["value"] = None

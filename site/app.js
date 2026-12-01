@@ -2,7 +2,7 @@
   'use strict';
   const L = window.PicksLib;
   const SPORTS = { nfl: 'NFL', ncaaf: 'NCAAF', nba: 'NBA', nhl: 'NHL', mlb: 'MLB', ufc: 'UFC', dwcs: 'DWCS' };
-  const SITE_VERSION = '0.4.0';
+  const SITE_VERSION = '0.4.1';
   const params = new URLSearchParams(location.search);
   const localHost = ['localhost', '127.0.0.1', ''].includes(location.hostname);
   const state = { tz: 'America/New_York', date: null, filter: 'all', latest: null, days: {}, loading: true, error: '', open: new Set(),
@@ -117,9 +117,19 @@
   }
 
   function unitsNote() {
-    return '<details class="units-note" data-sec="units"' + (state.sec.units ? ' open' : '') + '><summary>How units work</summary><p>A unit is a standard bet size; many bettors use 1% of their bankroll. ' +
-      'Each play shows a <b>suggested risk</b> of 1 to 3 units, more when the edge and the data behind it are stronger. <b>To win</b> is the profit at the posted price. ' +
-      'Profit is counted in units, and ROI is profit divided by the units risked. This is information, not advice: only risk what you can afford to lose.</p></details>';
+    const item = (k, v) => '<li><b>' + k + '</b> ' + v + '</li>';
+    return '<details class="units-note" data-sec="units"' + (state.sec.units ? ' open' : '') + '><summary>How to read this page</summary><ul class="help">' +
+      item('Suggested bet.', 'A game where our numbers say the bookmaker\u2019s price is better than it should be. <b>No bet</b> means we did not see a good enough price.') +
+      item('The price (+120, \u2212150).', 'What the bookmaker pays. +120 means a $100 bet wins $120. \u2212150 means you risk $150 to win $100.') +
+      item('Chance.', 'How often we think a team wins. A price hides a chance: we take out the bookmaker\u2019s built-in cut to read it.') +
+      item('Edge.', 'Our chance minus the bookmaker\u2019s chance. A bigger edge means a better price.') +
+      item('Unit (1u, 2u, 3u).', 'A bet size: one unit is your normal bet. We suggest 1 to 3 units, more when the edge is bigger.') +
+      item('Confidence (1 to 10).', 'How big the edge is and how much data we had. Even high confidence loses often.') +
+      item('Won, Lost, Void.', 'Void means a tie, a push or a cancelled game: the bet is returned.') +
+      item('Final.', 'The final score, shown for every finished game.') +
+      item('Not checked.', 'Something our numbers cannot see, such as the starting goalie. Take those picks with extra care.') +
+      item('Locked.', 'Each pick is saved with a fingerprint when it is posted and cannot be changed afterwards.') +
+      '</ul><p>Profit is counted in units, and ROI is profit divided by the units risked. This is an experiment, not advice: only risk what you can afford to lose.</p></details>';
   }
 
   function renderSummary(all, games) {
@@ -135,20 +145,20 @@
       h = 'No ' + label + 'games ' + when(state.date);
       sub = esc(state.date > today() ? 'The schedule for this day has not been published yet.' : 'Nothing is stored for this day. Leagues in their off-season simply have no games.');
     } else if (plays.length) {
-      h = plays.length + ' ' + label + (plays.length === 1 ? 'play ' : 'plays ') + when(state.date);
+      h = plays.length + ' ' + label + (plays.length === 1 ? 'suggested bet ' : 'suggested bets ') + when(state.date);
       const bits = [];
       if (rec.w + rec.l + rec.v) { bits.push(rec.w + ' won', rec.l + ' lost'); if (rec.v) bits.push(rec.v + ' void'); }
       if (rec.pending) bits.push(rec.pending + ' to settle');
-      if (passedN) bits.push(passedN + ' passed');
+      if (passedN) bits.push(passedN + ' with no bet');
       sub = esc(bits.join(' \u00b7 ')) + (rec.w + rec.l ? ' \u00b7 <span class="' + (rec.units >= 0 ? 'pos' : 'neg') + '">' + units(rec.units) + '</span>' : '');
     } else if (analysed) {
-      h = 'No ' + label + 'plays ' + when(state.date);
+      h = 'No ' + label + 'bets suggested ' + when(state.date);
       const fightsN = games.filter((g) => g.kind === 'bout' && g.pick).length;
       const noun = games.every((g) => g.kind === 'bout') ? 'fights' : 'games';
-      let s = analysed + ' of ' + games.length + ' ' + noun + ' analysed' + (fightsN === analysed ? ', each with a pick and no bet. Fights are predicted from the official records, which is a baseline, not an edge.' : ', and every one was a pass.');
+      let s = analysed + ' of ' + games.length + ' ' + noun + ' analysed' + (fightsN === analysed ? ', each with a pick and no bet. Fights are predicted from the official records, which is a baseline, not an edge.' : ', and none had a good enough price.');
       const best = games.filter((g) => g.kind !== 'bout' && g.pick && g.pick.edge != null && g.pick.lean_name).sort((a, b) => b.pick.edge - a.pick.edge)[0];
       const min = state.latest && state.latest.thresholds ? state.latest.thresholds.play_min_edge : 0.025;
-      if (best) s += ' Closest to a play: ' + best.pick.lean_name + ' at ' + (best.pick.edge >= 0 ? '+' : '\u2212') + Math.abs(best.pick.edge * 100).toFixed(1) + '% edge, against a ' + (min * 100).toFixed(1) + '% minimum.';
+      if (best) s += ' Closest to a bet: ' + best.pick.lean_name + ', with an edge of ' + (best.pick.edge >= 0 ? '+' : '\u2212') + Math.abs(best.pick.edge * 100).toFixed(1) + ' points. We need at least ' + (min * 100).toFixed(1) + '.';
       sub = esc(s);
     } else {
       h = games.length + ' ' + label + (games.length === 1 ? 'game ' : 'games ') + when(state.date);
@@ -164,19 +174,23 @@
     $('#tabs').innerHTML = keys.map((k) => '<button class="tab" data-sport="' + k + '" aria-pressed="' + (state.filter === k) + '">' + (k === 'all' ? 'All' : SPORTS[k]) + '</button>').join('');
   }
 
+  const SECTIONS = { team: [['market', 'The price'], ['matchup', 'The matchup'], ['context', 'Rest, form and injuries'], ['projection', 'Our number'], ['risk', 'What we cannot see']],
+    bout: [['market', 'The price'], ['matchup', 'The fighters'], ['context', 'The fight'], ['projection', 'Our number'], ['risk', 'What we cannot see']] };
+  const INPUT_NAMES = { market: 'prices', ratings: 'team ratings', schedule_rest: 'rest', recent_form: 'recent form', injuries: 'injuries' };
+
   function detail(g) {
     const p = g.pick, n = p.narrative || {};
-    const rows = [['Market', n.market], ['Matchup', n.matchup], ['Context', n.context], ['Projection', n.projection], ['Risk', n.risk]]
-      .filter((r) => r[1]).map((r) => '<dt>' + r[0] + '</dt><dd>' + esc(typo(r[1])) + '</dd>').join('');
-    const res = g.grade && ['W', 'L', 'V'].includes(g.grade.grade)
-      ? '<p><b class="' + g.grade.grade.toLowerCase() + '">Result: ' + g.grade.grade + '</b>, ' + esc(g.grade.reason || '') +
-        (g.grade.closing_odds != null ? '. Closing line ' + odds(g.grade.closing_odds) + (g.grade.clv != null ? ', closing-line value ' + (g.grade.clv * 100).toFixed(1) + '%' : '') : '') + '.</p>' : '';
-    const inputs = Object.entries(p.inputs || {}).map(([k, v]) => esc(k.replace('_', ' ')) + (v.available ? '' : ' (unavailable)')).join(', ');
+    const rows = SECTIONS[g.kind === 'bout' ? 'bout' : 'team'].filter((r) => n[r[0]]).map((r) => '<dt>' + r[1] + '</dt><dd>' + esc(typo(n[r[0]])) + '</dd>').join('');
+    const sum = L.plainSummary(g).concat(L.gradeSentences(g));
+    const plain = sum.length ? '<div class="plain"><b>In plain English</b>' + sum.map((s) => '<p>' + esc(typo(s)) + '</p>').join('') + '</div>' : '';
+    const entries = Object.entries(p.inputs || {});
+    const name = (k) => INPUT_NAMES[k] || k.replace('_', ' ');
+    const have = entries.filter((e) => e[1].available).map((e) => name(e[0])), lack = entries.filter((e) => !e[1].available).map((e) => name(e[0]));
     const rt = L.resultText(g);
-    return (rt ? '<p class="res-line">' + esc(rt) + '</p>' : '') + '<p><b>' + esc(typo(p.headline)) + '</b></p>' + res +
-      '<ul>' + (n.thesis || []).map((t) => '<li>' + esc(typo(t)) + '</li>').join('') + '</ul><dl>' + rows + '</dl>' +
-      '<p class="fine">Coverage ' + Math.round(p.coverage * 100) + '%' + (p.unavailable && p.unavailable.length ? ', missing ' + esc(p.unavailable.join(', ')) : '') +
-      '. Inputs: ' + inputs + '. Posted ' + esc(clock(p.published_utc)) + (p.tag === 'LATE' ? ' (late)' : '') + ', locked as <code>' + esc(p.hash) + '</code>.</p>';
+    return (rt ? '<p class="res-line">' + esc(rt) + '</p>' : '') + plain + '<dl>' + rows + '</dl>' +
+      '<p class="fine">Data check: ' + have.length + ' of ' + entries.length + ' kinds of data were available' + (have.length ? ' (' + esc(have.join(', ')) + ')' : '') +
+      (lack.length ? '; not available: ' + esc(lack.join(', ')) : '') + '. Posted ' + esc(clock(p.published_utc)) + (p.tag === 'LATE' ? ' (late)' : '') +
+      '. Locked so it cannot be changed later (ID <code>' + esc(p.hash) + '</code>).</p>';
   }
 
   /* The scoreboard on a play card: two lines for a team game, the winner and how it ended for a fight. */
@@ -203,13 +217,13 @@
     const second = gr
       ? '<span class="tile"><span class="k">Result</span><span class="val ' + (gr.grade === 'W' ? 'pos' : gr.grade === 'L' ? 'neg' : '') + '">' + (gr.grade === 'V' ? 'Void' : units(gr.profit_units || 0)) + '</span></span>'
       : '<span class="tile"><span class="k">To win</span><span class="val">' + (win == null ? '\u2014' : L.plain(win) + 'u') + '</span></span>';
-    const edge = p.edge != null ? '<span class="tile"><span class="k">Edge</span><span class="val">' + (p.edge >= 0 ? '+' : '\u2212') + Math.abs(p.edge * 100).toFixed(1) + '%</span></span>' : '';
-    const why = p.model_prob != null && p.market_prob != null ? '<span class="c-why">Win chance: our model ' + pct(p.model_prob) + ', the market ' + pct(p.market_prob) + '.</span>' : '';
+    const edge = p.edge != null ? '<span class="tile"><span class="k">Our edge</span><span class="val">' + (p.edge >= 0 ? '+' : '\u2212') + Math.abs(p.edge * 100).toFixed(1) + '%</span></span>' : '';
+    const why = p.model_prob != null && p.market_prob != null ? '<span class="c-why">We say ' + pct(p.model_prob) + ' to win. The bookmaker\u2019s price implies ' + pct(p.market_prob) + '.</span>' : '';
     return '<article class="card ' + cls + '"><button type="button" class="card-btn" data-id="' + esc(g.id) + '" aria-expanded="' + open + '">' +
-      '<span class="c-meta"><span class="chip">' + esc(SPORTS[g.sport]) + '</span><span class="c-time">' + esc(clock(g.start_utc)) + '</span>' + (p.top_pick ? '<span class="chip top">\u2605 Top pick</span>' : '') + stateChip + '</span>' +
+      '<span class="c-meta"><span class="chip">' + esc(SPORTS[g.sport]) + '</span><span class="c-time">' + esc(clock(g.start_utc)) + '</span>' + (p.top_pick ? '<span class="chip top">\u2605 Top pick</span>' : '') + (L.chipText(g.sport) ? '<span class="chip warn">' + esc(L.chipText(g.sport)) + '</span>' : '') + stateChip + '</span>' +
       '<span class="c-pick"><span class="c-name">' + esc(p.selection_name) + '</span><span class="c-odds">' + odds(p.odds) + '</span></span><span class="c-vs">' + vs + '</span>' + scoreBox(g) +
-      '<span class="tiles"><span class="tile risk"><span class="k">' + (gr ? 'Risked' : 'Risk') + '</span><span class="val">' + L.plain(p.units) + 'u</span><span class="meter">' + bars + '</span></span>' + second + edge + '</span>' + why +
-      '<span class="c-foot"><span>Confidence ' + esc(p.confidence) + ' of 10</span><span class="c-more"><span class="mo-closed">Full analysis \u25BE</span><span class="mo-open">Hide \u25B4</span></span></span></button>' +
+      '<span class="tiles"><span class="tile risk"><span class="k">Bet</span><span class="val">' + L.plain(p.units) + 'u</span><span class="meter">' + bars + '</span></span>' + second + edge + '</span>' + why +
+      '<span class="c-foot"><span>Confidence ' + esc(p.confidence) + ' of 10 (' + L.confidenceWord(p.confidence) + ')</span><span class="c-more"><span class="mo-closed">Explain this pick \u25BE</span><span class="mo-open">Hide \u25B4</span></span></span></button>' +
       '<div class="panel" data-open="' + open + '"><div><div class="detail">' + detail(g) + '</div></div></div></article>';
   }
 
@@ -219,9 +233,9 @@
     if (kind === 'passed') {
       const sig = (p.signals || []).join(', ');
       l1 = esc(away(g));
-      l2 = p.lean_name ? 'Leans ' + esc(p.lean_name) + (p.lean_side ? ' (' + p.lean_side + ')' : '') + (sig ? ', ' + esc(sig) : '') : esc(p.reason || 'No edge');
+      l2 = p.lean_name ? 'Leans ' + esc(p.lean_name) + (p.lean_side ? ' (' + p.lean_side + ' team)' : '') + (sig ? ', ' + esc(sig) : '') : esc(p.reason || 'No edge');
       const edge = p.edge != null && p.lean_name ? '<span class="big q">' + (p.edge >= 0 ? '+' : '\u2212') + Math.abs(p.edge * 100).toFixed(1) + '%</span>' : '';
-      const tail = g.status === 'in_progress' ? 'Live' : edge ? 'edge' : '';
+      const tail = g.status === 'in_progress' ? 'Live' : edge ? 'our edge' : '';
       out = edge + (tail ? '<span class="sub">' + tail + '</span>' : '');
     } else if (kind === 'fight') {
       const chance = L.chance(p.model_prob), recs = (p.signals || []).join(', ');
@@ -266,9 +280,9 @@
     const cards = {}; fights.forEach((g) => { const k = g.event_name || g.id; (cards[k] = cards[k] || []).push(g); });
     const fightSections = Object.keys(cards).map((k) => section(esc(cards[k][0].event_name || 'Fight card'), cards[k].length, rows(cards[k], 'fight'), 'predictions only, no bets')).join('');
     el.innerHTML = '<div class="' + (state.animate ? 'enter' : '') + '">' +
-      (plays.length ? section('Plays', plays.length, plays.map(playCard).join(''), 'suggested risk on each pick') : '') + fightSections +
-      (passed.length ? fold('passed', 'Passed', passed.length, rows(passed, 'passed'), 'no bet recommended', !plays.length) : '') +
-      (bare.length ? fold('bare', bare.length + (bare.length === 1 ? ' game' : ' games') + ' without odds or enough data', '', rows(bare, 'passed'), '', false) : '') +
+      (plays.length ? section('Suggested bets', plays.length, plays.map(playCard).join(''), 'suggested bet size on each') : '') + fightSections +
+      (passed.length ? fold('passed', 'No bet', passed.length, rows(passed, 'passed'), 'no good price found', !plays.length) : '') +
+      (bare.length ? fold('bare', bare.length + (bare.length === 1 ? ' game' : ' games') + ' with no price or not enough data', '', rows(bare, 'passed'), '', false) : '') +
       (waiting.length ? section('Waiting for analysis', waiting.length, rows(waiting, 'waiting')) : '') +
       (other.length ? section('Not analysed', other.length, rows(other, 'other')) : '') + '</div>';
     if (!f.length) el.innerHTML = '';

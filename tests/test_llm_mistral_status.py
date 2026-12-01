@@ -75,10 +75,10 @@ def test_no_plan_rests_every_model_of_the_provider_not_just_the_first():
     with pytest.raises(llm.LLMUnavailable):
         llm.Chain(s, CFG, T0, {"MISTRAL_API_KEY": "k"}, sc.providers()).generate("s", "u")
     cool = json.loads(s.q("SELECT json FROM snapshots WHERE key = 'llm_cooldown'")[0]["json"])
-    assert all(f"mistral/{m}" in cool and cool[f"mistral/{m}"]["until"] == iso(T0 + timedelta(hours=6)) for m in MODELS)
+    assert all(f"mistral/{m}" in cool and cool[f"mistral/{m}"]["until"] == iso(T0 + timedelta(minutes=30)) for m in MODELS)
     sc.calls.clear()
     with pytest.raises(llm.LLMUnavailable, match="cooling down"):
-        llm.Chain(s, CFG, T0 + timedelta(hours=1), {"MISTRAL_API_KEY": "k"}, sc.providers()).generate("s", "u")
+        llm.Chain(s, CFG, T0 + timedelta(minutes=10), {"MISTRAL_API_KEY": "k"}, sc.providers()).generate("s", "u")
     assert sc.calls == []                                           # no wasted call on the second model
 
 
@@ -91,7 +91,7 @@ def test_status_says_the_account_needs_a_plan_not_a_new_model_name():
         llm.Chain(s, CFG, T0, env, sc.providers()).generate("s", "u")
     d = items(status.compute(s, CFG, T0 + timedelta(minutes=1), env))["Mistral"]
     assert d["state"] == "bad" and "402" in d["detail"]
-    assert "not the model name" in d["detail"] and "Experiment" in d["detail"] and "console.mistral.ai" in d["detail"]
+    assert "not the model name" in d["detail"] and "already started the free plan" in d["detail"] and "MISTRAL_API_KEY" in d["detail"]
     assert "404" not in d["detail"]
 
 
@@ -141,3 +141,114 @@ def test_fight_odds_and_fight_prediction_rows():
     pipeline.run_tick(s, src, CFG, first + timedelta(hours=5))
     out = items(status.compute(s, CFG, first + timedelta(hours=5), {}))["Fight predictions"]
     assert out["state"] == "info" and out["detail"].startswith("3 of 3 winners called")           # corner 1 has the better record in each
+
+
+# ---------------------------------------------------------------- a backup nobody calls is checked by itself
+class Multi:
+    """Gemini first, Mistral second: the order the chain really uses."""
+
+    def __init__(self, plan=None):
+        self.plan, self.calls = plan or {}, []
+
+    def providers(self):
+        def make(name):
+            def call(key, model, system, user):
+                self.calls.append((name, model, system))
+                out = self.plan.get((name, model), self.plan.get(name, '{"ok": true}'))
+                if isinstance(out, Exception):
+                    raise out
+                return out
+            return call
+        return [("gemini", "GEMINI_API_KEY", make("gemini")), ("mistral", "MISTRAL_API_KEY", make("mistral"))]
+
+
+ENV2 = {"GEMINI_API_KEY": "g", "MISTRAL_API_KEY": "m"}
+NO_PLAN = llm.LLMUnavailable("HTTP 402: You need a subscription to access this API.")
+
+
+def stale_failure(s):
+    """Five days ago Gemini failed once and Mistral was asked and refused; since then Gemini has answered every pick."""
+    old = llm.Chain(s, CFG, T0 - timedelta(days=5), ENV2, Multi().providers())
+    old._record("mistral", False, f"{MODELS[0]}: HTTP 402: You need a subscription to access this API.")
+    recent = llm.Chain(s, CFG, T0 - timedelta(hours=1), ENV2, Multi().providers())
+    recent._record("gemini", True, model="gemini-flash-lite-latest")
+
+
+def test_a_backup_with_an_old_failure_is_a_warning_that_says_when_it_last_tried():
+    s = mkstore()
+    stale_failure(s)
+    d = items(status.compute(s, CFG, T0, ENV2))
+    assert d["Mistral"]["state"] == "warn"
+    assert d["Mistral"]["detail"].startswith("Backup not working. Last try 5 days ago failed")
+    assert d["Gemini"]["state"] == "ok"
+
+
+def test_the_check_turns_a_stale_failure_green_once_the_plan_works():
+    s = mkstore()
+    stale_failure(s)
+    m = Multi()                                                              # the free plan is active now: Mistral answers
+    out = llm.Chain(s, CFG, T0, ENV2, m.providers()).probe()
+    assert out == {"mistral": "ok"}                                          # Gemini answered an hour ago, so it is left alone
+    assert [c[:2] for c in m.calls] == [("mistral", MODELS[0])] and "JSON" in m.calls[0][2]
+    d = items(status.compute(s, CFG, T0 + timedelta(minutes=1), ENV2))
+    assert d["Mistral"]["state"] == "ok" and "Working" in d["Mistral"]["detail"] and "1 of 300 calls today" in d["Mistral"]["detail"]
+    assert llm.Chain(s, CFG, T0 + timedelta(minutes=5), ENV2, Multi().providers()).probe() == {}        # and it is not asked again for hours
+
+
+def test_the_check_keeps_a_refusal_visible_and_rests_every_model_for_half_an_hour():
+    s = mkstore()
+    stale_failure(s)
+    m = Multi({"mistral": NO_PLAN})
+    assert llm.Chain(s, CFG, T0, ENV2, m.providers()).probe() == {"mistral": "auth"}
+    cool = json.loads(s.q("SELECT json FROM snapshots WHERE key = 'llm_cooldown'")[0]["json"])
+    assert all(cool[f"mistral/{x}"]["until"] == iso(T0 + timedelta(minutes=30)) for x in MODELS)
+    d = items(status.compute(s, CFG, T0 + timedelta(minutes=1), ENV2))["Mistral"]
+    assert d["state"] == "warn" and "Last try 1 min ago failed" in d["detail"] and "Cooling down" in d["detail"]
+    m.calls.clear()
+    assert llm.Chain(s, CFG, T0 + timedelta(minutes=10), ENV2, m.providers()).probe() == {} and m.calls == []        # resting: no call
+    m.plan.clear()
+    assert llm.Chain(s, CFG, T0 + timedelta(minutes=31), ENV2, m.providers()).probe() == {"mistral": "ok"}          # looked at again after the rest
+
+
+def test_the_check_never_spends_more_than_the_daily_budget():
+    s = mkstore()
+    stale_failure(s)
+    for _ in range(int(CFG["llm"]["mistral"]["daily_cap"] * 0.85)):
+        s.x("INSERT INTO quota (key, used, cap, updated_utc) VALUES (?, 1, 1, ?) ON CONFLICT(key) DO UPDATE SET used = used + 1",
+            (f"llm:mistral:{iso(T0)[:10]}", iso(T0)))
+    m = Multi()
+    assert llm.Chain(s, CFG, T0, ENV2, m.providers()).probe() == {} and m.calls == []
+
+
+def test_the_main_writer_failing_is_still_a_failure_even_when_a_backup_answers():
+    s = mkstore()
+    chain = llm.Chain(s, CFG, T0, ENV2, Multi({"gemini": llm.LLMUnavailable("HTTP 404")}).providers())
+    assert chain.generate("s", "u")[1] == "mistral"
+    d = items(status.compute(s, CFG, T0 + timedelta(minutes=1), ENV2))
+    assert d["Gemini"]["state"] == "bad" and d["Mistral"]["state"] == "ok"
+
+
+# ---------------------------------------------------------------- the real tick does it, after the picks
+def test_the_tick_checks_a_backup_that_has_never_been_asked(tmp_path, monkeypatch):
+    from picks import cli, store
+
+    class Resp:
+        def __init__(self, body):
+            self.status_code, self._body, self.text = 200, body, ""
+
+        def json(self):
+            return self._body
+
+    def fake_post(url, headers=None, json=None, timeout=None):
+        if "mistral" in url:
+            return Resp({"choices": [{"message": {"content": '{"ok": true}'}}]})
+        return Resp({"candidates": [{"content": {"parts": [{"text": '{"ok": true}'}]}}]})
+
+    monkeypatch.setattr(llm.requests, "post", fake_post)
+    monkeypatch.setattr(llm.requests, "get", lambda *a, **k: Resp({"models": [], "data": []}))
+    env = {"PICKS_DB": str(tmp_path / "p.db"), "PICKS_LEDGER_DIR": str(tmp_path / "ledger"), **ENV2}
+    assert cli.main(["tick", "--now", T0.isoformat()], source=Src([]), env=env) == 0
+    st = store.connect(env)
+    seen = json.loads(st.q("SELECT json FROM snapshots WHERE key = 'llm_status'")[0]["json"])
+    assert seen["mistral"].get("ok_utc") and seen["gemini"].get("ok_utc")
+    assert items(status.compute(st, CFG, T0 + timedelta(minutes=1), env))["Mistral"]["state"] == "ok"

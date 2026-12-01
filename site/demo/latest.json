@@ -337,7 +337,7 @@
    "pick": {
     "verdict": "PASS",
     "tag": "ON_TIME",
-    "headline": "Pass",
+    "headline": "No bet on this game",
     "market": "ML",
     "selection": null,
     "selection_name": null,
@@ -352,18 +352,18 @@
     "coverage": 0.8,
     "published_utc": "2026-11-15T16:30:00Z",
     "narrative": {
-     "context": "Schedule: Bayside Tides 2 days off, Granite State Bears 2 days off. Games in the last 7 days including this one: Bayside Tides 3, Granite State Bears 3. Recent form: Bayside Tides 2-3 over its last 5 (\u22124 points); Granite State Bears 3-2 over its last 5 (\u22121 points). Injury data is unavailable (ESPN publishes no injury report for this sport).",
-     "market": "Moneyline: Bayside Tides -110, Granite State Bears -110 at Demo Book. No-vig chance: Bayside Tides 50.0%, Granite State Bears 50.0% (vig 4.8%).",
-     "matchup": "Elo ratings from 12 games for Bayside Tides and 12 for Granite State Bears: Bayside Tides 1531, Granite State Bears 1439 (Bayside Tides rates stronger by 92). With a home edge of 65 rating points that is 71.2% for Bayside Tides. Average margin: Bayside Tides +0.67 points per game (7-5), Granite State Bears \u22122.58 (4-8).",
-     "projection": "Ratings alone give Bayside Tides 71.2%. The model weights the rating at 100% and the market at the remainder, giving Bayside Tides 71.2%. Side with the most value, Bayside Tides: model 71.2% vs market 50.0%, edge 21.2%, fair price -247 vs quoted -110.",
-     "risk": "Injury reports, quarterback status, transfers and opt-outs are unavailable here, and college lines react to them quickly. Missing inputs: injuries.",
+     "context": "Rest: Bayside Tides 2 days off, Granite State Bears 2 days off. Games in the last 7 days including this one: Bayside Tides 3, Granite State Bears 3. Recent form: Bayside Tides 2-3 over its last 5 (\u22124 points); Granite State Bears 3-2 over its last 5 (\u22121 points). Injury data is unavailable (ESPN publishes no injury report for this sport).",
+     "market": "Demo Book has Bayside Tides at -110 and Granite State Bears at -110. Once the bookmaker's built-in cut (4.8%) is taken out, those prices say Bayside Tides wins 50.0% of the time and Granite State Bears 50.0%.",
+     "matchup": "Our team ratings are built from past results. Bayside Tides is rated 1531 (from 12 games) and Granite State Bears 1439 (from 12 games). Bayside Tides is rated stronger by 92 points. Adding 65 points for playing at home, that gives Bayside Tides a 71.2% chance on ratings alone. Average winning margin per game: Bayside Tides +0.67 points (7-5), Granite State Bears \u22122.58 (4-8).",
+     "projection": "On ratings alone, Bayside Tides has a 71.2% chance. We trust the ratings 100% and the bookmaker's price the remainder, which gives Bayside Tides a 71.2% chance. The best price is on Bayside Tides: we say 71.2%, the price implies 50.0%, an edge of 21.2 points. At our number, Bayside Tides should pay -247; the bookmaker pays -110.",
+     "risk": "Injury reports, quarterback status, transfers and opt-outs are unavailable here, and college games can change quickly with that news. Not available for this game: injuries.",
      "thesis": [
-      "Leans Bayside Tides: model 71.2% vs market 50.0%, edge 21.2% against a 2.5% minimum.",
-      "Coverage is 80%, under the 85% needed to bet.",
-      "No bet is recorded for this game."
+      "We lean Bayside Tides: we say 71.2%, the bookmaker's price implies 50.0%, a gap of 21.2 points.",
+      "We could check only 80% of the data we want for this game, and we need 85% before we suggest a bet.",
+      "No bet is suggested for this game. We had 4 of the 5 kinds of data we collect for this game. We do not check who is hurt or out."
      ]
     },
-    "reason": "Coverage is 80%, under the 85% needed to bet.",
+    "reason": "We could check only 80% of the data we want for this game, and we need 85% before we suggest a bet.",
     "unavailable": [
      "injuries"
     ],
@@ -402,10 +402,10 @@
     "narrative_source": "template",
     "lean_name": "Bayside Tides",
     "signals": [
-     "Home rated higher by 92"
+     "Home team rated stronger by 92 points"
     ],
     "lean_side": "home",
-    "hash": "076169045476"
+    "hash": "300c9e0fa391"
    },
    "grade": null,
    "missed": false
@@ -431,7 +431,7 @@
    "pick": {
     "verdict": "PLAY",
     "tag": "ON_TIME",
-    "headline": "PLAY: Summit Ravens moneyline -243",
+    "headline": "Our pick: Summit Ravens to win at -243",
     "market": "ML",
     "selection": "home",
     "selection_name": "Summit Ravens",
@@ -446,15 +446,15 @@
     "coverage": 1.0,
     "published_utc": "2026-11-15T17:30:00Z",
     "narrative": {
-     "context": "Schedule: Summit Ravens 6 days off, Delta Pilots 3 days off. Games in the last 7 days including this one: Summit Ravens 1, Delta Pilots 2. Recent form: Summit Ravens 4-1 over its last 5 (+11 points); Delta Pilots 1-4 over its last 5 (\u22128 points). Summit Ravens has nobody listed out or doubtful. Delta Pilots out or doubtful: Joe Calder (Out). The feed lists who is out, not how much each player matters, so the size of these absences is not measured.",
-     "market": "Moneyline: Summit Ravens -243, Delta Pilots +202 at Demo Book. No-vig chance: Summit Ravens 68.2%, Delta Pilots 31.9% (vig 4.0%).",
-     "matchup": "Elo ratings from 12 games for Summit Ravens and 12 for Delta Pilots: Summit Ravens 1560, Delta Pilots 1429 (Summit Ravens rates stronger by 131). With a home edge of 48 rating points that is 73.7% for Summit Ravens. Average margin: Summit Ravens +0.92 points per game (7-5), Delta Pilots \u22120.75 (5-7).",
-     "projection": "Ratings alone give Summit Ravens 74.9%. The model weights the rating at 100% and the market at the remainder, giving Summit Ravens 74.9%. Side with the most value, Summit Ravens: model 74.9% vs market 68.2%, edge 6.7%, fair price -298 vs quoted -243.",
-     "risk": "Quarterback status and weather are not factored in.",
+     "context": "Rest: Summit Ravens 6 days off, Delta Pilots 3 days off. Games in the last 7 days including this one: Summit Ravens 1, Delta Pilots 2. Recent form: Summit Ravens 4-1 over its last 5 (+11 points); Delta Pilots 1-4 over its last 5 (\u22128 points). Summit Ravens has nobody listed out or doubtful. Delta Pilots out or doubtful: Joe Calder (Out). The injury list shows who is out, not how important each player is, so we cannot measure how much these absences matter.",
+     "market": "Demo Book has Summit Ravens at -243 and Delta Pilots at +202. Once the bookmaker's built-in cut (4.0%) is taken out, those prices say Summit Ravens wins 68.2% of the time and Delta Pilots 31.9%.",
+     "matchup": "Our team ratings are built from past results. Summit Ravens is rated 1560 (from 12 games) and Delta Pilots 1429 (from 12 games). Summit Ravens is rated stronger by 131 points. Adding 48 points for playing at home, that gives Summit Ravens a 73.7% chance on ratings alone. Average winning margin per game: Summit Ravens +0.92 points (7-5), Delta Pilots \u22120.75 (5-7).",
+     "projection": "On ratings alone, Summit Ravens has a 74.9% chance. We trust the ratings 100% and the bookmaker's price the remainder, which gives Summit Ravens a 74.9% chance. The best price is on Summit Ravens: we say 74.9%, the price implies 68.2%, an edge of 6.7 points. At our number, Summit Ravens should pay -298; the bookmaker pays -243.",
+     "risk": "Quarterback news and weather are not factored in.",
      "thesis": [
-      "Model 74.9% vs no-vig market 68.2%: edge 6.7%.",
-      "Quoted -243 beats the fair price of -298.",
-      "Coverage 100.0% of critical inputs."
+      "We say Summit Ravens wins 74.9% of the time. The bookmaker's price implies 68.2%. That 6.7-point gap is our edge.",
+      "If our number is right, Summit Ravens should pay -298. The bookmaker pays -243, which is a better price.",
+      "We had 5 of the 5 kinds of data we collect for this game. We do not check quarterback news and weather."
      ]
     },
     "reason": null,
@@ -494,12 +494,12 @@
     "narrative_source": "template",
     "lean_name": "Summit Ravens",
     "signals": [
-     "Home rated higher by 131",
-     "Away: 1 out or doubtful",
-     "Home 4-1 in its last 5"
+     "Home team rated stronger by 131 points",
+     "Away team: 1 out or doubtful",
+     "Home team 4-1 in its last 5"
     ],
     "lean_side": "home",
-    "hash": "527391f3105c"
+    "hash": "c31d1e3ad7ad"
    },
    "grade": {
     "grade": "W",
@@ -531,7 +531,7 @@
    "pick": {
     "verdict": "PASS",
     "tag": "ON_TIME",
-    "headline": "Pass",
+    "headline": "No bet on this game",
     "market": "ML",
     "selection": null,
     "selection_name": null,
@@ -546,18 +546,18 @@
     "coverage": 0.8,
     "published_utc": "2026-11-15T19:30:00Z",
     "narrative": {
-     "context": "Schedule: Redwood Stags 2 days off, Cedar Falls Hawks 2 days off. Games in the last 7 days including this one: Redwood Stags 3, Cedar Falls Hawks 3. Recent form: Redwood Stags 1-4 over its last 5 (\u221212 points); Cedar Falls Hawks 2-3 over its last 5 (\u22127 points). Injury data is unavailable (ESPN publishes no injury report for this sport).",
-     "market": "Moneyline: Redwood Stags -200, Cedar Falls Hawks +170 at Demo Book. No-vig chance: Redwood Stags 64.3%, Cedar Falls Hawks 35.7% (vig 3.7%).",
-     "matchup": "Elo ratings from 12 games for Redwood Stags and 12 for Cedar Falls Hawks: Redwood Stags 1404, Cedar Falls Hawks 1460 (Cedar Falls Hawks rates stronger by 56). This is a neutral-site game, so there is no home edge and that is 42.1% for Redwood Stags. Average margin: Redwood Stags \u22121.75 points per game (3-9), Cedar Falls Hawks \u22121.67 (5-7).",
-     "projection": "Ratings alone give Redwood Stags 42.1%. The model weights the rating at 100% and the market at the remainder, giving Redwood Stags 42.1%. Side with the most value, Cedar Falls Hawks: model 57.9% vs market 35.7%, edge 22.2%, fair price -138 vs quoted +170.",
-     "risk": "Injury reports, quarterback status, transfers and opt-outs are unavailable here, and college lines react to them quickly. Missing inputs: injuries.",
+     "context": "Rest: Redwood Stags 2 days off, Cedar Falls Hawks 2 days off. Games in the last 7 days including this one: Redwood Stags 3, Cedar Falls Hawks 3. Recent form: Redwood Stags 1-4 over its last 5 (\u221212 points); Cedar Falls Hawks 2-3 over its last 5 (\u22127 points). Injury data is unavailable (ESPN publishes no injury report for this sport).",
+     "market": "Demo Book has Redwood Stags at -200 and Cedar Falls Hawks at +170. Once the bookmaker's built-in cut (3.7%) is taken out, those prices say Redwood Stags wins 64.3% of the time and Cedar Falls Hawks 35.7%.",
+     "matchup": "Our team ratings are built from past results. Redwood Stags is rated 1404 (from 12 games) and Cedar Falls Hawks 1460 (from 12 games). Cedar Falls Hawks is rated stronger by 56 points. This game is at a neutral site, so neither team gets a home advantage, which gives Redwood Stags a 42.1% chance on ratings alone. Average winning margin per game: Redwood Stags \u22121.75 points (3-9), Cedar Falls Hawks \u22121.67 (5-7).",
+     "projection": "On ratings alone, Redwood Stags has a 42.1% chance. We trust the ratings 100% and the bookmaker's price the remainder, which gives Redwood Stags a 42.1% chance. The best price is on Cedar Falls Hawks: we say 57.9%, the price implies 35.7%, an edge of 22.2 points. At our number, Cedar Falls Hawks should pay -138; the bookmaker pays +170.",
+     "risk": "Injury reports, quarterback status, transfers and opt-outs are unavailable here, and college games can change quickly with that news. Not available for this game: injuries.",
      "thesis": [
-      "Leans Cedar Falls Hawks: model 57.9% vs market 35.7%, edge 22.2% against a 2.5% minimum.",
-      "Coverage is 80%, under the 85% needed to bet.",
-      "No bet is recorded for this game."
+      "We lean Cedar Falls Hawks: we say 57.9%, the bookmaker's price implies 35.7%, a gap of 22.2 points.",
+      "We could check only 80% of the data we want for this game, and we need 85% before we suggest a bet.",
+      "No bet is suggested for this game. We had 4 of the 5 kinds of data we collect for this game. We do not check who is hurt or out."
      ]
     },
-    "reason": "Coverage is 80%, under the 85% needed to bet.",
+    "reason": "We could check only 80% of the data we want for this game, and we need 85% before we suggest a bet.",
     "unavailable": [
      "injuries"
     ],
@@ -596,10 +596,10 @@
     "narrative_source": "template",
     "lean_name": "Cedar Falls Hawks",
     "signals": [
-     "Away rated higher by 56"
+     "Away team rated stronger by 56 points"
     ],
     "lean_side": "away",
-    "hash": "42ac51827dbc"
+    "hash": "99da7b9b09a0"
    },
    "grade": null,
    "missed": false
@@ -625,7 +625,7 @@
    "pick": {
     "verdict": "PLAY",
     "tag": "ON_TIME",
-    "headline": "PLAY: Cobalt Falcons moneyline +106",
+    "headline": "Our pick: Cobalt Falcons to win at +106",
     "market": "ML",
     "selection": "home",
     "selection_name": "Cobalt Falcons",
@@ -640,15 +640,15 @@
     "coverage": 1.0,
     "published_utc": "2026-11-15T20:55:00Z",
     "narrative": {
-     "context": "Schedule: Cobalt Falcons 6 days off, Maple Wolves 6 days off. Games in the last 7 days including this one: Cobalt Falcons 1, Maple Wolves 1. Recent form: Cobalt Falcons 4-1 over its last 5 (+10 points); Maple Wolves 3-2 over its last 5 (+9 points). Cobalt Falcons has nobody listed out or doubtful. Maple Wolves has nobody listed out or doubtful. The feed lists who is out, not how much each player matters, so the size of these absences is not measured.",
-     "market": "Moneyline: Cobalt Falcons +106, Maple Wolves -124 at Demo Book. No-vig chance: Cobalt Falcons 46.7%, Maple Wolves 53.3% (vig 3.9%).",
-     "matchup": "Elo ratings from 12 games for Cobalt Falcons and 12 for Maple Wolves: Cobalt Falcons 1557, Maple Wolves 1576 (Maple Wolves rates stronger by 19). With a home edge of 48 rating points that is 54.1% for Cobalt Falcons. Average margin: Cobalt Falcons +0.83 points per game (7-5), Maple Wolves +1.42 (8-4).",
-     "projection": "Ratings alone give Cobalt Falcons 54.1%. The model weights the rating at 100% and the market at the remainder, giving Cobalt Falcons 54.1%. Side with the most value, Cobalt Falcons: model 54.1% vs market 46.7%, edge 7.4%, fair price -118 vs quoted +106.",
-     "risk": "Quarterback status and weather are not factored in.",
+     "context": "Rest: Cobalt Falcons 6 days off, Maple Wolves 6 days off. Games in the last 7 days including this one: Cobalt Falcons 1, Maple Wolves 1. Recent form: Cobalt Falcons 4-1 over its last 5 (+10 points); Maple Wolves 3-2 over its last 5 (+9 points). Cobalt Falcons has nobody listed out or doubtful. Maple Wolves has nobody listed out or doubtful. The injury list shows who is out, not how important each player is, so we cannot measure how much these absences matter.",
+     "market": "Demo Book has Cobalt Falcons at +106 and Maple Wolves at -124. Once the bookmaker's built-in cut (3.9%) is taken out, those prices say Cobalt Falcons wins 46.7% of the time and Maple Wolves 53.3%.",
+     "matchup": "Our team ratings are built from past results. Cobalt Falcons is rated 1557 (from 12 games) and Maple Wolves 1576 (from 12 games). Maple Wolves is rated stronger by 19 points. Adding 48 points for playing at home, that gives Cobalt Falcons a 54.1% chance on ratings alone. Average winning margin per game: Cobalt Falcons +0.83 points (7-5), Maple Wolves +1.42 (8-4).",
+     "projection": "On ratings alone, Cobalt Falcons has a 54.1% chance. We trust the ratings 100% and the bookmaker's price the remainder, which gives Cobalt Falcons a 54.1% chance. The best price is on Cobalt Falcons: we say 54.1%, the price implies 46.7%, an edge of 7.4 points. At our number, Cobalt Falcons should pay -118; the bookmaker pays +106.",
+     "risk": "Quarterback news and weather are not factored in.",
      "thesis": [
-      "Model 54.1% vs no-vig market 46.7%: edge 7.4%.",
-      "Quoted +106 beats the fair price of -118.",
-      "Coverage 100.0% of critical inputs."
+      "We say Cobalt Falcons wins 54.1% of the time. The bookmaker's price implies 46.7%. That 7.4-point gap is our edge.",
+      "If our number is right, Cobalt Falcons should pay -118. The bookmaker pays +106, which is a better price.",
+      "We had 5 of the 5 kinds of data we collect for this game. We do not check quarterback news and weather."
      ]
     },
     "reason": null,
@@ -689,7 +689,7 @@
     "lean_name": "Cobalt Falcons",
     "signals": [],
     "lean_side": "home",
-    "hash": "465fca2a5997"
+    "hash": "ddfee0c857a1"
    },
    "grade": {
     "grade": "L",
@@ -721,7 +721,7 @@
    "pick": {
     "verdict": "PASS",
     "tag": "ON_TIME",
-    "headline": "Pass. Lean: Luis Ferro",
+    "headline": "No bet. Our pick to win: Luis Ferro",
     "market": null,
     "selection": null,
     "selection_name": null,
@@ -737,17 +737,17 @@
     "published_utc": "2026-11-15T20:30:00Z",
     "narrative": {
      "context": "Welterweight, 3 rounds. Recent fights, layoff, camp news and injuries are unavailable.",
-     "market": "The betting line is unavailable for this fight, so nothing can be priced.",
-     "matchup": "Official records: Luis Ferro 14-2-0 (16 fights, 87.5% won), Kenji Arai 9-5-0 (14 fights, 64.3% won). Each record is pulled toward an even split by 3 pseudo-fights so a short record is not overrated, and the records alone give Luis Ferro 64.7%. A record shows results, not the quality of the opposition.",
-     "projection": "Records-only projection: Luis Ferro 64.7%, Kenji Arai 35.3%. With the betting line unavailable, no edge can be measured and no bet is recorded.",
-     "risk": "Fighter styles, reach, age, layoffs, weight cuts and camp news are unavailable, and a record shows results, not the quality of the opposition.",
+     "market": "The betting price is unavailable for this fight, so nothing can be compared.",
+     "matchup": "Official records: Luis Ferro 14-2-0 (16 fights, 87.5% won), Kenji Arai 9-5-0 (14 fights, 64.3% won). To keep a short record from looking better than it is, we add 3 pretend fights, half won and half lost. On the records alone, Luis Ferro has a 64.7% chance. A record shows results, not who the opponents were.",
+     "projection": "On the fighters' records alone, Luis Ferro has a 64.7% chance and Kenji Arai 35.3%. With the betting price unavailable, we cannot measure an edge, so no bet is suggested.",
+     "risk": "Fighter styles, reach, age, layoffs, weight cuts and camp news are unavailable, and a record shows results, not who the opponents were.",
      "thesis": [
-      "Leans Luis Ferro: 64.7% from the official records.",
-      "The betting line is unavailable, so the lean is not compared with a price.",
-      "No bet is recorded for this fight."
+      "Our pick is Luis Ferro, with a 64.7% chance, based only on the fighters' records.",
+      "The betting price is unavailable, so we cannot compare our number with it.",
+      "No bet is suggested for this fight."
      ]
     },
-    "reason": "The betting line is unavailable for this fight, so nothing can be priced. The lean comes from the official records only and no bet is recorded.",
+    "reason": "The betting price is unavailable for this fight, so nothing can be compared. The pick comes from the fighters' records only, and no bet is suggested.",
     "unavailable": [
      "betting market",
      "rest and schedule",
@@ -792,7 +792,7 @@
      "Records 14-2-0 vs 9-5-0"
     ],
     "lean_side": "home",
-    "hash": "8f10cfb1430d"
+    "hash": "7ab03b02567a"
    },
    "grade": null,
    "missed": false
@@ -818,7 +818,7 @@
    "pick": {
     "verdict": "PASS",
     "tag": "ON_TIME",
-    "headline": "Pass. Lean: Tomas Reyes-Hale",
+    "headline": "No bet. Our pick to win: Tomas Reyes-Hale",
     "market": null,
     "selection": null,
     "selection_name": null,
@@ -834,17 +834,17 @@
     "published_utc": "2026-11-15T20:30:00Z",
     "narrative": {
      "context": "Lightweight, 3 rounds. Recent fights, layoff, camp news and injuries are unavailable.",
-     "market": "The betting line is unavailable for this fight, so nothing can be priced.",
-     "matchup": "Official records: Tomas Reyes-Hale 11-1-0 (12 fights, 91.7% won), Ivo Brandt 13-6-0 (19 fights, 68.4% won). Each record is pulled toward an even split by 3 pseudo-fights so a short record is not overrated, and the records alone give Tomas Reyes-Hale 63.9%. A record shows results, not the quality of the opposition.",
-     "projection": "Records-only projection: Tomas Reyes-Hale 63.9%, Ivo Brandt 36.1%. With the betting line unavailable, no edge can be measured and no bet is recorded.",
-     "risk": "Fighter styles, reach, age, layoffs, weight cuts and camp news are unavailable, and a record shows results, not the quality of the opposition.",
+     "market": "The betting price is unavailable for this fight, so nothing can be compared.",
+     "matchup": "Official records: Tomas Reyes-Hale 11-1-0 (12 fights, 91.7% won), Ivo Brandt 13-6-0 (19 fights, 68.4% won). To keep a short record from looking better than it is, we add 3 pretend fights, half won and half lost. On the records alone, Tomas Reyes-Hale has a 63.9% chance. A record shows results, not who the opponents were.",
+     "projection": "On the fighters' records alone, Tomas Reyes-Hale has a 63.9% chance and Ivo Brandt 36.1%. With the betting price unavailable, we cannot measure an edge, so no bet is suggested.",
+     "risk": "Fighter styles, reach, age, layoffs, weight cuts and camp news are unavailable, and a record shows results, not who the opponents were.",
      "thesis": [
-      "Leans Tomas Reyes-Hale: 63.9% from the official records.",
-      "The betting line is unavailable, so the lean is not compared with a price.",
-      "No bet is recorded for this fight."
+      "Our pick is Tomas Reyes-Hale, with a 63.9% chance, based only on the fighters' records.",
+      "The betting price is unavailable, so we cannot compare our number with it.",
+      "No bet is suggested for this fight."
      ]
     },
-    "reason": "The betting line is unavailable for this fight, so nothing can be priced. The lean comes from the official records only and no bet is recorded.",
+    "reason": "The betting price is unavailable for this fight, so nothing can be compared. The pick comes from the fighters' records only, and no bet is suggested.",
     "unavailable": [
      "betting market",
      "rest and schedule",
@@ -889,7 +889,7 @@
      "Records 11-1-0 vs 13-6-0"
     ],
     "lean_side": "home",
-    "hash": "647dcc4adce8"
+    "hash": "6c55ecc664b7"
    },
    "grade": null,
    "missed": false
@@ -915,7 +915,7 @@
    "pick": {
     "verdict": "PLAY",
     "tag": "ON_TIME",
-    "headline": "PLAY: Iron Coast Skaters moneyline +130",
+    "headline": "Our pick: Iron Coast Skaters to win at +130",
     "market": "ML",
     "selection": "home",
     "selection_name": "Iron Coast Skaters",
@@ -930,15 +930,15 @@
     "coverage": 1.0,
     "published_utc": "2026-11-15T22:30:00Z",
     "narrative": {
-     "context": "Schedule: Iron Coast Skaters 2 days off, Northgate Owls back-to-back. Games in the last 7 days including this one: Iron Coast Skaters 3, Northgate Owls 3. Recent form: Iron Coast Skaters 4-1 over its last 5 (+6 goals); Northgate Owls 5-0 over its last 5 (+8 goals). Iron Coast Skaters has nobody listed out or doubtful. Northgate Owls out or doubtful: Piotr Nyl (Out). The feed lists who is out, not how much each player matters, so the size of these absences is not measured.",
-     "market": "Moneyline: Iron Coast Skaters +130, Northgate Owls -154 at Demo Book. No-vig chance: Iron Coast Skaters 41.8%, Northgate Owls 58.2% (vig 4.1%).",
-     "matchup": "Elo ratings from 12 games for Iron Coast Skaters and 12 for Northgate Owls: Iron Coast Skaters 1483, Northgate Owls 1545 (Northgate Owls rates stronger by 61). With a home edge of 35 rating points that is 46.2% for Iron Coast Skaters. Average margin: Iron Coast Skaters \u22120.25 goals per game (4-8), Northgate Owls +0.92 (9-3).",
-     "projection": "Ratings alone give Iron Coast Skaters 48.4%. The model weights the rating at 100% and the market at the remainder, giving Iron Coast Skaters 48.4%. Side with the most value, Iron Coast Skaters: model 48.4% vs market 41.8%, edge 6.7%, fair price +106 vs quoted +130.",
-     "risk": "The starting goalies are not in this data, and goaltending is the biggest swing factor in hockey.",
+     "context": "Rest: Iron Coast Skaters 2 days off, Northgate Owls back-to-back. Games in the last 7 days including this one: Iron Coast Skaters 3, Northgate Owls 3. Recent form: Iron Coast Skaters 4-1 over its last 5 (+6 goals); Northgate Owls 5-0 over its last 5 (+8 goals). Iron Coast Skaters has nobody listed out or doubtful. Northgate Owls out or doubtful: Piotr Nyl (Out). The injury list shows who is out, not how important each player is, so we cannot measure how much these absences matter.",
+     "market": "Demo Book has Iron Coast Skaters at +130 and Northgate Owls at -154. Once the bookmaker's built-in cut (4.1%) is taken out, those prices say Iron Coast Skaters wins 41.8% of the time and Northgate Owls 58.2%.",
+     "matchup": "Our team ratings are built from past results. Iron Coast Skaters is rated 1483 (from 12 games) and Northgate Owls 1545 (from 12 games). Northgate Owls is rated stronger by 61 points. Adding 35 points for playing at home, that gives Iron Coast Skaters a 46.2% chance on ratings alone. Average winning margin per game: Iron Coast Skaters \u22120.25 goals (4-8), Northgate Owls +0.92 (9-3).",
+     "projection": "On ratings alone, Iron Coast Skaters has a 48.4% chance. We trust the ratings 100% and the bookmaker's price the remainder, which gives Iron Coast Skaters a 48.4% chance. The best price is on Iron Coast Skaters: we say 48.4%, the price implies 41.8%, an edge of 6.7 points. At our number, Iron Coast Skaters should pay +106; the bookmaker pays +130.",
+     "risk": "We do not know who starts in goal, and the goalie is the biggest swing factor in hockey.",
      "thesis": [
-      "Model 48.4% vs no-vig market 41.8%: edge 6.7%.",
-      "Quoted +130 beats the fair price of +106.",
-      "Coverage 100.0% of critical inputs."
+      "We say Iron Coast Skaters wins 48.4% of the time. The bookmaker's price implies 41.8%. That 6.7-point gap is our edge.",
+      "If our number is right, Iron Coast Skaters should pay +106. The bookmaker pays +130, which is a better price.",
+      "We had 5 of the 5 kinds of data we collect for this game. We do not check starting goalies."
      ]
     },
     "reason": null,
@@ -978,12 +978,12 @@
     "narrative_source": "template",
     "lean_name": "Iron Coast Skaters",
     "signals": [
-     "Away rated higher by 61",
-     "Away on a back-to-back",
-     "Away: 1 out or doubtful"
+     "Away team rated stronger by 61 points",
+     "Away team plays a second day in a row",
+     "Away team: 1 out or doubtful"
     ],
     "lean_side": "home",
-    "hash": "a81baf2ef696"
+    "hash": "5ae879cc135b"
    },
    "grade": {
     "grade": "W",
@@ -1015,7 +1015,7 @@
    "pick": {
     "verdict": "PLAY",
     "tag": "ON_TIME",
-    "headline": "PLAY: Harbor City Anglers moneyline -250",
+    "headline": "Our pick: Harbor City Anglers to win at -250",
     "market": "ML",
     "selection": "home",
     "selection_name": "Harbor City Anglers",
@@ -1030,15 +1030,15 @@
     "coverage": 1.0,
     "published_utc": "2026-11-15T23:00:00Z",
     "narrative": {
-     "context": "Schedule: Harbor City Anglers 2 days off, Lakeview Herons back-to-back. Games in the last 7 days including this one: Harbor City Anglers 3, Lakeview Herons 3. Recent form: Harbor City Anglers 3-2 over its last 5 (+4 points); Lakeview Herons 2-3 over its last 5 (\u221212 points). Harbor City Anglers has nobody listed out or doubtful. Lakeview Herons out or doubtful: Sam Rook (Out). The feed lists who is out, not how much each player matters, so the size of these absences is not measured.",
-     "market": "Moneyline: Harbor City Anglers -250, Lakeview Herons +207 at Demo Book. No-vig chance: Harbor City Anglers 68.7%, Lakeview Herons 31.3% (vig 4.0%).",
-     "matchup": "Elo ratings from 12 games for Harbor City Anglers and 12 for Lakeview Herons: Harbor City Anglers 1511, Lakeview Herons 1406 (Harbor City Anglers rates stronger by 104). With a home edge of 70 rating points that is 73.2% for Harbor City Anglers. Average margin: Harbor City Anglers +0.17 points per game (6-6), Lakeview Herons \u22122.25 (4-8).",
-     "projection": "Ratings alone give Harbor City Anglers 74.9%. The model weights the rating at 100% and the market at the remainder, giving Harbor City Anglers 74.9%. Side with the most value, Harbor City Anglers: model 74.9% vs market 68.7%, edge 6.2%, fair price -298 vs quoted -250.",
-     "risk": "Late scratches and rotation changes are not captured, and they can move an NBA line quickly.",
+     "context": "Rest: Harbor City Anglers 2 days off, Lakeview Herons back-to-back. Games in the last 7 days including this one: Harbor City Anglers 3, Lakeview Herons 3. Recent form: Harbor City Anglers 3-2 over its last 5 (+4 points); Lakeview Herons 2-3 over its last 5 (\u221212 points). Harbor City Anglers has nobody listed out or doubtful. Lakeview Herons out or doubtful: Sam Rook (Out). The injury list shows who is out, not how important each player is, so we cannot measure how much these absences matter.",
+     "market": "Demo Book has Harbor City Anglers at -250 and Lakeview Herons at +207. Once the bookmaker's built-in cut (4.0%) is taken out, those prices say Harbor City Anglers wins 68.7% of the time and Lakeview Herons 31.3%.",
+     "matchup": "Our team ratings are built from past results. Harbor City Anglers is rated 1511 (from 12 games) and Lakeview Herons 1406 (from 12 games). Harbor City Anglers is rated stronger by 104 points. Adding 70 points for playing at home, that gives Harbor City Anglers a 73.2% chance on ratings alone. Average winning margin per game: Harbor City Anglers +0.17 points (6-6), Lakeview Herons \u22122.25 (4-8).",
+     "projection": "On ratings alone, Harbor City Anglers has a 74.9% chance. We trust the ratings 100% and the bookmaker's price the remainder, which gives Harbor City Anglers a 74.9% chance. The best price is on Harbor City Anglers: we say 74.9%, the price implies 68.7%, an edge of 6.2 points. At our number, Harbor City Anglers should pay -298; the bookmaker pays -250.",
+     "risk": "Late scratches and rotation changes are not captured, and they can swing an NBA game.",
      "thesis": [
-      "Model 74.9% vs no-vig market 68.7%: edge 6.2%.",
-      "Quoted -250 beats the fair price of -298.",
-      "Coverage 100.0% of critical inputs."
+      "We say Harbor City Anglers wins 74.9% of the time. The bookmaker's price implies 68.7%. That 6.2-point gap is our edge.",
+      "If our number is right, Harbor City Anglers should pay -298. The bookmaker pays -250, which is a better price.",
+      "We had 5 of the 5 kinds of data we collect for this game. We do not check late scratches."
      ]
     },
     "reason": null,
@@ -1078,12 +1078,12 @@
     "narrative_source": "template",
     "lean_name": "Harbor City Anglers",
     "signals": [
-     "Home rated higher by 104",
-     "Away on a back-to-back",
-     "Away: 1 out or doubtful"
+     "Home team rated stronger by 104 points",
+     "Away team plays a second day in a row",
+     "Away team: 1 out or doubtful"
     ],
     "lean_side": "home",
-    "hash": "a0d98c04e2bc"
+    "hash": "77b6f570225c"
    },
    "grade": {
     "grade": "W",
@@ -1115,7 +1115,7 @@
    "pick": {
     "verdict": "PASS",
     "tag": "ON_TIME",
-    "headline": "Pass. Lean: Dario Okoro",
+    "headline": "No bet. Our pick to win: Dario Okoro",
     "market": null,
     "selection": null,
     "selection_name": null,
@@ -1131,17 +1131,17 @@
     "published_utc": "2026-11-15T20:30:00Z",
     "narrative": {
      "context": "Flyweight, 3 rounds. Recent fights, layoff, camp news and injuries are unavailable.",
-     "market": "The betting line is unavailable for this fight, so nothing can be priced.",
-     "matchup": "Official records: Dario Okoro 8-0-0 (8 fights, 100.0% won), Hana Sato 10-3-0 (13 fights, 76.9% won). Each record is pulled toward an even split by 3 pseudo-fights so a short record is not overrated, and the records alone give Dario Okoro 63.3%. A record shows results, not the quality of the opposition.",
-     "projection": "Records-only projection: Dario Okoro 63.3%, Hana Sato 36.7%. With the betting line unavailable, no edge can be measured and no bet is recorded.",
-     "risk": "Fighter styles, reach, age, layoffs, weight cuts and camp news are unavailable, and a record shows results, not the quality of the opposition.",
+     "market": "The betting price is unavailable for this fight, so nothing can be compared.",
+     "matchup": "Official records: Dario Okoro 8-0-0 (8 fights, 100.0% won), Hana Sato 10-3-0 (13 fights, 76.9% won). To keep a short record from looking better than it is, we add 3 pretend fights, half won and half lost. On the records alone, Dario Okoro has a 63.3% chance. A record shows results, not who the opponents were.",
+     "projection": "On the fighters' records alone, Dario Okoro has a 63.3% chance and Hana Sato 36.7%. With the betting price unavailable, we cannot measure an edge, so no bet is suggested.",
+     "risk": "Fighter styles, reach, age, layoffs, weight cuts and camp news are unavailable, and a record shows results, not who the opponents were.",
      "thesis": [
-      "Leans Dario Okoro: 63.3% from the official records.",
-      "The betting line is unavailable, so the lean is not compared with a price.",
-      "No bet is recorded for this fight."
+      "Our pick is Dario Okoro, with a 63.3% chance, based only on the fighters' records.",
+      "The betting price is unavailable, so we cannot compare our number with it.",
+      "No bet is suggested for this fight."
      ]
     },
-    "reason": "The betting line is unavailable for this fight, so nothing can be priced. The lean comes from the official records only and no bet is recorded.",
+    "reason": "The betting price is unavailable for this fight, so nothing can be compared. The pick comes from the fighters' records only, and no bet is suggested.",
     "unavailable": [
      "betting market",
      "rest and schedule",
@@ -1186,7 +1186,7 @@
      "Records 8-0-0 vs 10-3-0"
     ],
     "lean_side": "home",
-    "hash": "361e49d1bc0a"
+    "hash": "a9262f97546b"
    },
    "grade": null,
    "missed": false
@@ -1212,7 +1212,7 @@
    "pick": {
     "verdict": "PLAY",
     "tag": "ON_TIME",
-    "headline": "PLAY: Prairie Foxes moneyline -178",
+    "headline": "Our pick: Prairie Foxes to win at -178",
     "market": "ML",
     "selection": "home",
     "selection_name": "Prairie Foxes",
@@ -1227,15 +1227,15 @@
     "coverage": 1.0,
     "published_utc": "2026-11-15T23:30:00Z",
     "narrative": {
-     "context": "Schedule: Prairie Foxes 2 days off, Glacier Kings back-to-back. Games in the last 7 days including this one: Prairie Foxes 3, Glacier Kings 3. Recent form: Prairie Foxes 3-2 over its last 5 (+1 goals); Glacier Kings 1-4 over its last 5 (\u22124 goals). Prairie Foxes has nobody listed out or doubtful. Glacier Kings has nobody listed out or doubtful. The feed lists who is out, not how much each player matters, so the size of these absences is not measured.",
-     "market": "Moneyline: Prairie Foxes -178, Glacier Kings +150 at Demo Book. No-vig chance: Prairie Foxes 61.6%, Glacier Kings 38.5% (vig 4.0%).",
-     "matchup": "Elo ratings from 12 games for Prairie Foxes and 12 for Glacier Kings: Prairie Foxes 1527, Glacier Kings 1459 (Prairie Foxes rates stronger by 68). With a home edge of 35 rating points that is 64.5% for Prairie Foxes. Average margin: Prairie Foxes +0.58 goals per game (8-4), Glacier Kings \u22120.83 (3-9).",
-     "projection": "Ratings alone give Prairie Foxes 66.5%. The model weights the rating at 100% and the market at the remainder, giving Prairie Foxes 66.5%. Side with the most value, Prairie Foxes: model 66.5% vs market 61.6%, edge 4.9%, fair price -198 vs quoted -178.",
-     "risk": "The starting goalies are not in this data, and goaltending is the biggest swing factor in hockey.",
+     "context": "Rest: Prairie Foxes 2 days off, Glacier Kings back-to-back. Games in the last 7 days including this one: Prairie Foxes 3, Glacier Kings 3. Recent form: Prairie Foxes 3-2 over its last 5 (+1 goals); Glacier Kings 1-4 over its last 5 (\u22124 goals). Prairie Foxes has nobody listed out or doubtful. Glacier Kings has nobody listed out or doubtful. The injury list shows who is out, not how important each player is, so we cannot measure how much these absences matter.",
+     "market": "Demo Book has Prairie Foxes at -178 and Glacier Kings at +150. Once the bookmaker's built-in cut (4.0%) is taken out, those prices say Prairie Foxes wins 61.6% of the time and Glacier Kings 38.5%.",
+     "matchup": "Our team ratings are built from past results. Prairie Foxes is rated 1527 (from 12 games) and Glacier Kings 1459 (from 12 games). Prairie Foxes is rated stronger by 68 points. Adding 35 points for playing at home, that gives Prairie Foxes a 64.5% chance on ratings alone. Average winning margin per game: Prairie Foxes +0.58 goals (8-4), Glacier Kings \u22120.83 (3-9).",
+     "projection": "On ratings alone, Prairie Foxes has a 66.5% chance. We trust the ratings 100% and the bookmaker's price the remainder, which gives Prairie Foxes a 66.5% chance. The best price is on Prairie Foxes: we say 66.5%, the price implies 61.6%, an edge of 4.9 points. At our number, Prairie Foxes should pay -198; the bookmaker pays -178.",
+     "risk": "We do not know who starts in goal, and the goalie is the biggest swing factor in hockey.",
      "thesis": [
-      "Model 66.5% vs no-vig market 61.6%: edge 4.9%.",
-      "Quoted -178 beats the fair price of -198.",
-      "Coverage 100.0% of critical inputs."
+      "We say Prairie Foxes wins 66.5% of the time. The bookmaker's price implies 61.6%. That 4.9-point gap is our edge.",
+      "If our number is right, Prairie Foxes should pay -198. The bookmaker pays -178, which is a better price.",
+      "We had 5 of the 5 kinds of data we collect for this game. We do not check starting goalies."
      ]
     },
     "reason": null,
@@ -1275,11 +1275,11 @@
     "narrative_source": "template",
     "lean_name": "Prairie Foxes",
     "signals": [
-     "Home rated higher by 68",
-     "Away on a back-to-back"
+     "Home team rated stronger by 68 points",
+     "Away team plays a second day in a row"
     ],
     "lean_side": "home",
-    "hash": "841ba240d725"
+    "hash": "da8eacd36523"
    },
    "grade": {
     "grade": "V",
@@ -1311,7 +1311,7 @@
    "pick": {
     "verdict": "PASS",
     "tag": "ON_TIME",
-    "headline": "Pass",
+    "headline": "No bet on this fight",
     "market": "ML",
     "selection": null,
     "selection_name": null,
@@ -1327,17 +1327,17 @@
     "published_utc": "2026-11-15T20:30:00Z",
     "narrative": {
      "context": "Heavyweight, 5 rounds. Recent fights, layoff, camp news and injuries are unavailable.",
-     "market": "Moneyline: Marcus Vale -180, Bruno Keane +150 at Demo Book. No-vig chance: Marcus Vale 61.6%, Bruno Keane 38.4% (vig 4.3%).",
-     "matchup": "Official records: Marcus Vale 20-4-0 (24 fights, 83.3% won), Bruno Keane 17-5-0 (22 fights, 77.3% won). Each record is pulled toward an even split by 3 pseudo-fights so a short record is not overrated, and the records alone give Marcus Vale 54.8%. A record shows results, not the quality of the opposition.",
-     "projection": "Ratings alone give Marcus Vale 54.8%. The model weights the rating at 100% and the market at the remainder, giving Marcus Vale 54.8%. Side with the most value, Marcus Vale: model 54.8% vs market 61.6%, edge -6.9%, fair price -121 vs quoted -180.",
-     "risk": "Fighter styles, reach, age, layoffs, weight cuts and camp news are unavailable, and a record shows results, not the quality of the opposition.",
+     "market": "Demo Book has Marcus Vale at -180 and Bruno Keane at +150. Once the bookmaker's built-in cut (4.3%) is taken out, those prices say Marcus Vale wins 61.6% of the time and Bruno Keane 38.4%.",
+     "matchup": "Official records: Marcus Vale 20-4-0 (24 fights, 83.3% won), Bruno Keane 17-5-0 (22 fights, 77.3% won). To keep a short record from looking better than it is, we add 3 pretend fights, half won and half lost. On the records alone, Marcus Vale has a 54.8% chance. A record shows results, not who the opponents were.",
+     "projection": "On ratings alone, Marcus Vale has a 54.8% chance. We trust the ratings 100% and the bookmaker's price the remainder, which gives Marcus Vale a 54.8% chance. Our pick is Marcus Vale: we say 54.8%, the price implies 61.6%, an edge of -6.9 points. At our number, Marcus Vale should pay -121; the bookmaker pays -180.",
+     "risk": "Fighter styles, reach, age, layoffs, weight cuts and camp news are unavailable, and a record shows results, not who the opponents were.",
      "thesis": [
-      "Leans Marcus Vale: model 54.8% vs market 61.6%, edge -6.9% against a 2.5% minimum.",
-      "Coverage is 60%, under the 85% needed to bet.",
-      "No bet is recorded for this fight."
+      "We lean Marcus Vale: we say 54.8%, the bookmaker's price implies 61.6%, a gap of -6.9 points.",
+      "We could check only 60% of the data we want for this game, and we need 85% before we suggest a bet.",
+      "No bet is suggested for this fight. We had 2 of the 5 kinds of data we collect for this game. We do not check styles, reach, age, layoffs and weight cuts."
      ]
     },
-    "reason": "Coverage is 60%, under the 85% needed to bet.",
+    "reason": "We could check only 60% of the data we want for this game, and we need 85% before we suggest a bet.",
     "unavailable": [
      "rest and schedule",
      "recent form",
@@ -1381,7 +1381,7 @@
      "Records 20-4-0 vs 17-5-0"
     ],
     "lean_side": "home",
-    "hash": "37aac35a4d4d"
+    "hash": "9388f1596f4d"
    },
    "grade": null,
    "missed": false
@@ -1407,7 +1407,7 @@
    "pick": {
     "verdict": "PASS",
     "tag": "ON_TIME",
-    "headline": "Pass",
+    "headline": "No bet on this game",
     "market": "ML",
     "selection": null,
     "selection_name": null,
@@ -1422,18 +1422,18 @@
     "coverage": 1.0,
     "published_utc": "2026-11-16T01:00:00Z",
     "narrative": {
-     "context": "Schedule: Ridge Bears 2 days off, Iron Coast Smiths 2 days off. Games in the last 7 days including this one: Ridge Bears 3, Iron Coast Smiths 3. Recent form: Ridge Bears 3-2 over its last 5 (+10 points); Iron Coast Smiths 2-3 over its last 5 (\u22126 points). Ridge Bears has nobody listed out or doubtful. Iron Coast Smiths has nobody listed out or doubtful. The feed lists who is out, not how much each player matters, so the size of these absences is not measured.",
-     "market": "Moneyline: Ridge Bears -335, Iron Coast Smiths +270 at Demo Book. No-vig chance: Ridge Bears 74.0%, Iron Coast Smiths 26.0% (vig 4.0%).",
-     "matchup": "Elo ratings from 12 games for Ridge Bears and 12 for Iron Coast Smiths: Ridge Bears 1571, Iron Coast Smiths 1439 (Ridge Bears rates stronger by 132). With a home edge of 70 rating points that is 76.2% for Ridge Bears. Average margin: Ridge Bears +1.83 points per game (7-5), Iron Coast Smiths \u22120.67 (4-8).",
-     "projection": "Ratings alone give Ridge Bears 76.2%. The model weights the rating at 100% and the market at the remainder, giving Ridge Bears 76.2%. Side with the most value, Ridge Bears: model 76.2% vs market 74.0%, edge 2.1%, fair price -320 vs quoted -335.",
-     "risk": "Late scratches and rotation changes are not captured, and they can move an NBA line quickly.",
+     "context": "Rest: Ridge Bears 2 days off, Iron Coast Smiths 2 days off. Games in the last 7 days including this one: Ridge Bears 3, Iron Coast Smiths 3. Recent form: Ridge Bears 3-2 over its last 5 (+10 points); Iron Coast Smiths 2-3 over its last 5 (\u22126 points). Ridge Bears has nobody listed out or doubtful. Iron Coast Smiths has nobody listed out or doubtful. The injury list shows who is out, not how important each player is, so we cannot measure how much these absences matter.",
+     "market": "Demo Book has Ridge Bears at -335 and Iron Coast Smiths at +270. Once the bookmaker's built-in cut (4.0%) is taken out, those prices say Ridge Bears wins 74.0% of the time and Iron Coast Smiths 26.0%.",
+     "matchup": "Our team ratings are built from past results. Ridge Bears is rated 1571 (from 12 games) and Iron Coast Smiths 1439 (from 12 games). Ridge Bears is rated stronger by 132 points. Adding 70 points for playing at home, that gives Ridge Bears a 76.2% chance on ratings alone. Average winning margin per game: Ridge Bears +1.83 points (7-5), Iron Coast Smiths \u22120.67 (4-8).",
+     "projection": "On ratings alone, Ridge Bears has a 76.2% chance. We trust the ratings 100% and the bookmaker's price the remainder, which gives Ridge Bears a 76.2% chance. The best price is on Ridge Bears: we say 76.2%, the price implies 74.0%, an edge of 2.1 points. At our number, Ridge Bears should pay -320; the bookmaker pays -335.",
+     "risk": "Late scratches and rotation changes are not captured, and they can swing an NBA game.",
      "thesis": [
-      "Leans Ridge Bears: model 76.2% vs market 74.0%, edge 2.1% against a 2.5% minimum.",
-      "Ratings alone give Ridge Bears 76.2%; the no-vig market gives Ridge Bears 74.0%.",
-      "Coverage 100.0% of critical inputs, and no bet is recorded."
+      "We lean Ridge Bears: we say 76.2%, the bookmaker's price implies 74.0%, a gap of 2.1 points.",
+      "Our edge is only 2.2%. We suggest a bet only when it is at least 2.5%.",
+      "No bet is suggested for this game. We had 5 of the 5 kinds of data we collect for this game. We do not check late scratches."
      ]
     },
-    "reason": "Edge is 2.2%, under the 2.5% minimum.",
+    "reason": "Our edge is only 2.2%. We suggest a bet only when it is at least 2.5%.",
     "unavailable": [],
     "inputs": {
      "injuries": {
@@ -1470,10 +1470,10 @@
     "narrative_source": "template",
     "lean_name": "Ridge Bears",
     "signals": [
-     "Home rated higher by 132"
+     "Home team rated stronger by 132 points"
     ],
     "lean_side": "home",
-    "hash": "dbf55958fac8"
+    "hash": "3af51fc7e5e3"
    },
    "grade": null,
    "missed": false
@@ -1499,7 +1499,7 @@
    "pick": {
     "verdict": "PASS",
     "tag": "ON_TIME",
-    "headline": "Pass",
+    "headline": "No bet on this game",
     "market": "ML",
     "selection": null,
     "selection_name": null,
@@ -1514,18 +1514,18 @@
     "coverage": 1.0,
     "published_utc": "2026-11-16T03:00:00Z",
     "narrative": {
-     "context": "Schedule: Westfield Foxes 2 days off, Pine Valley Rams back-to-back. Games in the last 7 days including this one: Westfield Foxes 3, Pine Valley Rams 3. Recent form: Westfield Foxes 5-0 over its last 5 (+23 points); Pine Valley Rams 3-2 over its last 5 (+4 points). Westfield Foxes has nobody listed out or doubtful. Pine Valley Rams out or doubtful: Eli Marsh (Out). The feed lists who is out, not how much each player matters, so the size of these absences is not measured.",
-     "market": "Moneyline: Westfield Foxes -310, Pine Valley Rams +252 at Demo Book. No-vig chance: Westfield Foxes 72.7%, Pine Valley Rams 27.3% (vig 4.0%).",
-     "matchup": "Elo ratings from 12 games for Westfield Foxes and 12 for Pine Valley Rams: Westfield Foxes 1609, Pine Valley Rams 1506 (Westfield Foxes rates stronger by 104). With a home edge of 70 rating points that is 73.1% for Westfield Foxes. Average margin: Westfield Foxes +1.50 points per game (8-4), Pine Valley Rams \u22120.25 (6-6).",
-     "projection": "Ratings alone give Westfield Foxes 74.8%. The model weights the rating at 100% and the market at the remainder, giving Westfield Foxes 74.8%. Side with the most value, Westfield Foxes: model 74.8% vs market 72.7%, edge 2.1%, fair price -297 vs quoted -310.",
-     "risk": "Late scratches and rotation changes are not captured, and they can move an NBA line quickly.",
+     "context": "Rest: Westfield Foxes 2 days off, Pine Valley Rams back-to-back. Games in the last 7 days including this one: Westfield Foxes 3, Pine Valley Rams 3. Recent form: Westfield Foxes 5-0 over its last 5 (+23 points); Pine Valley Rams 3-2 over its last 5 (+4 points). Westfield Foxes has nobody listed out or doubtful. Pine Valley Rams out or doubtful: Eli Marsh (Out). The injury list shows who is out, not how important each player is, so we cannot measure how much these absences matter.",
+     "market": "Demo Book has Westfield Foxes at -310 and Pine Valley Rams at +252. Once the bookmaker's built-in cut (4.0%) is taken out, those prices say Westfield Foxes wins 72.7% of the time and Pine Valley Rams 27.3%.",
+     "matchup": "Our team ratings are built from past results. Westfield Foxes is rated 1609 (from 12 games) and Pine Valley Rams 1506 (from 12 games). Westfield Foxes is rated stronger by 104 points. Adding 70 points for playing at home, that gives Westfield Foxes a 73.1% chance on ratings alone. Average winning margin per game: Westfield Foxes +1.50 points (8-4), Pine Valley Rams \u22120.25 (6-6).",
+     "projection": "On ratings alone, Westfield Foxes has a 74.8% chance. We trust the ratings 100% and the bookmaker's price the remainder, which gives Westfield Foxes a 74.8% chance. The best price is on Westfield Foxes: we say 74.8%, the price implies 72.7%, an edge of 2.1 points. At our number, Westfield Foxes should pay -297; the bookmaker pays -310.",
+     "risk": "Late scratches and rotation changes are not captured, and they can swing an NBA game.",
      "thesis": [
-      "Leans Westfield Foxes: model 74.8% vs market 72.7%, edge 2.1% against a 2.5% minimum.",
-      "Ratings alone give Westfield Foxes 74.8%; the no-vig market gives Westfield Foxes 72.7%.",
-      "Coverage 100.0% of critical inputs, and no bet is recorded."
+      "We lean Westfield Foxes: we say 74.8%, the bookmaker's price implies 72.7%, a gap of 2.1 points.",
+      "Our edge is only 2.1%. We suggest a bet only when it is at least 2.5%.",
+      "No bet is suggested for this game. We had 5 of the 5 kinds of data we collect for this game. We do not check late scratches."
      ]
     },
-    "reason": "Edge is 2.1%, under the 2.5% minimum.",
+    "reason": "Our edge is only 2.1%. We suggest a bet only when it is at least 2.5%.",
     "unavailable": [],
     "inputs": {
      "injuries": {
@@ -1562,12 +1562,12 @@
     "narrative_source": "template",
     "lean_name": "Westfield Foxes",
     "signals": [
-     "Home rated higher by 104",
-     "Away on a back-to-back",
-     "Away: 1 out or doubtful"
+     "Home team rated stronger by 104 points",
+     "Away team plays a second day in a row",
+     "Away team: 1 out or doubtful"
     ],
     "lean_side": "home",
-    "hash": "88ac8e948a48"
+    "hash": "a4051f29b3d3"
    },
    "grade": null,
    "missed": false
@@ -1593,7 +1593,7 @@
    "pick": {
     "verdict": "PLAY",
     "tag": "LATE",
-    "headline": "PLAY: Sunset Lions moneyline -134",
+    "headline": "Our pick: Sunset Lions to win at -134",
     "market": "ML",
     "selection": "away",
     "selection_name": "Sunset Lions",
@@ -1608,15 +1608,15 @@
     "coverage": 1.0,
     "published_utc": "2026-11-16T03:45:00Z",
     "narrative": {
-     "context": "Schedule: Capital Owls 2 days off, Sunset Lions back-to-back. Games in the last 7 days including this one: Capital Owls 3, Sunset Lions 3. Recent form: Capital Owls 2-3 over its last 5 (0 points); Sunset Lions 4-1 over its last 5 (+9 points). Capital Owls has nobody listed out or doubtful. Sunset Lions has nobody listed out or doubtful. The feed lists who is out, not how much each player matters, so the size of these absences is not measured.",
-     "market": "Moneyline: Capital Owls +114, Sunset Lions -134 at Demo Book. No-vig chance: Capital Owls 44.9%, Sunset Lions 55.1% (vig 4.0%).",
-     "matchup": "Elo ratings from 12 games for Capital Owls and 12 for Sunset Lions: Capital Owls 1472, Sunset Lions 1630 (Sunset Lions rates stronger by 158). With a home edge of 70 rating points that is 37.6% for Capital Owls. Average margin: Capital Owls \u22120.08 points per game (5-7), Sunset Lions +2.75 (10-2).",
-     "projection": "Ratings alone give Capital Owls 39.8%. The model weights the rating at 100% and the market at the remainder, giving Capital Owls 39.8%. Side with the most value, Sunset Lions: model 60.2% vs market 55.1%, edge 5.2%, fair price -151 vs quoted -134.",
-     "risk": "Late scratches and rotation changes are not captured, and they can move an NBA line quickly.",
+     "context": "Rest: Capital Owls 2 days off, Sunset Lions back-to-back. Games in the last 7 days including this one: Capital Owls 3, Sunset Lions 3. Recent form: Capital Owls 2-3 over its last 5 (0 points); Sunset Lions 4-1 over its last 5 (+9 points). Capital Owls has nobody listed out or doubtful. Sunset Lions has nobody listed out or doubtful. The injury list shows who is out, not how important each player is, so we cannot measure how much these absences matter.",
+     "market": "Demo Book has Capital Owls at +114 and Sunset Lions at -134. Once the bookmaker's built-in cut (4.0%) is taken out, those prices say Capital Owls wins 44.9% of the time and Sunset Lions 55.1%.",
+     "matchup": "Our team ratings are built from past results. Capital Owls is rated 1472 (from 12 games) and Sunset Lions 1630 (from 12 games). Sunset Lions is rated stronger by 158 points. Adding 70 points for playing at home, that gives Capital Owls a 37.6% chance on ratings alone. Average winning margin per game: Capital Owls \u22120.08 points (5-7), Sunset Lions +2.75 (10-2).",
+     "projection": "On ratings alone, Capital Owls has a 39.8% chance. We trust the ratings 100% and the bookmaker's price the remainder, which gives Capital Owls a 39.8% chance. The best price is on Sunset Lions: we say 60.2%, the price implies 55.1%, an edge of 5.2 points. At our number, Sunset Lions should pay -151; the bookmaker pays -134.",
+     "risk": "Late scratches and rotation changes are not captured, and they can swing an NBA game.",
      "thesis": [
-      "Model 60.2% vs no-vig market 55.1%: edge 5.2%.",
-      "Quoted -134 beats the fair price of -151.",
-      "Coverage 100.0% of critical inputs."
+      "We say Sunset Lions wins 60.2% of the time. The bookmaker's price implies 55.1%. That 5.2-point gap is our edge.",
+      "If our number is right, Sunset Lions should pay -151. The bookmaker pays -134, which is a better price.",
+      "We had 5 of the 5 kinds of data we collect for this game. We do not check late scratches."
      ]
     },
     "reason": null,
@@ -1656,12 +1656,12 @@
     "narrative_source": "template",
     "lean_name": "Sunset Lions",
     "signals": [
-     "Away rated higher by 158",
-     "Away on a back-to-back",
-     "Away 4-1 in its last 5"
+     "Away team rated stronger by 158 points",
+     "Away team plays a second day in a row",
+     "Away team 4-1 in its last 5"
     ],
     "lean_side": "away",
-    "hash": "bda46fc89051"
+    "hash": "d6732ec1c181"
    },
    "grade": null,
    "missed": false
@@ -1753,7 +1753,7 @@
   },
   "backtest": {},
   "integrations": {
-   "version": "0.4.0",
+   "version": "0.4.1",
    "generated_utc": "2026-11-16T03:45:00Z",
    "items": [
     {
@@ -1880,7 +1880,7 @@
      "group": "System",
      "name": "Pipeline version",
      "state": "info",
-     "detail": "0.4.0"
+     "detail": "0.4.1"
     }
    ]
   },

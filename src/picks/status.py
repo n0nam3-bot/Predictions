@@ -16,7 +16,7 @@ def _snap(store, key, default):
 
 def _ago(now, iso_s):
     m = int((now - parse_utc(iso_s)).total_seconds() // 60)
-    return f"{m} min ago" if m < 120 else f"{m // 60} h ago"
+    return f"{m} min ago" if m < 120 else f"{m // 60} h ago" if m < 2880 else f"{m // 1440} days ago"
 
 
 def _cooling(cool, name, now):
@@ -34,9 +34,12 @@ def _llm_hint(name, error, many):
     e = error or ""
     if "HTTP 402" in e or "need a subscription" in e.lower():
         if name == "mistral":
-            return ("This is the account, not the model name: Mistral has no plan on it yet. Open console.mistral.ai, then Admin, "
-                    "Subscription, and start the free Experiment plan (it needs a phone number, no card). Nothing changes here.")
-        return "This is the account, not the model name: the provider wants a plan or credit."
+            return ("Mistral refused the key: the account behind it has no active plan. This is about the account, not the model name. "
+                    "If you have already started the free plan, this is checked again every 30 minutes and should turn green by itself. "
+                    "If it is still red after an hour, check that Admin > Subscription shows the plan as active, then create a new key "
+                    "(API keys, in the same workspace) and paste it into the GitHub secret MISTRAL_API_KEY. The site does not depend on "
+                    "Mistral: the other writers cover for it.")
+        return "This is about the account, not the model name: the provider wants a plan or credit."
     if "HTTP 401" in e or "HTTP 403" in e:
         return "The provider refused the key. Check the GitHub secret for a typo or a revoked key."
     return ("It switches models by itself. If it says 404, a model name in config.yaml is out of date." if many
@@ -101,6 +104,8 @@ def compute(store, cfg, now, env):
     today = iso(now)[:10]
     quota = {r["key"].split(":")[1]: r for r in store.q("SELECT * FROM quota WHERE key LIKE ?", (f"llm:%:{today}",))}
     working = []
+    answering = {n for n, i in st.items() if i.get("ok_utc") and i["ok_utc"] > i.get("error_utc", "")}      # providers whose last try worked
+    primary = next((n for n, _, k in LLM if (env.get(k) or "").strip()), None)                           # the first writer in line
     for name, label, envkey in LLM:
         val = (env.get(envkey) or "").strip()
         info, q = st.get(name, {}), quota.get(name)
@@ -112,7 +117,10 @@ def compute(store, cfg, now, env):
         elif info.get("error_utc") and info["error_utc"] >= info.get("ok_utc", ""):
             conf = cfg.get("llm", {}).get(name, {})
             many = len(conf.get("models") or []) > 1 or conf.get("discover")
-            add("AI text", label, "bad", f"Last call failed: {info['error'][:120]}.{_cooling(cool, name, now)} " + _llm_hint(name, info["error"], many))
+            covered = bool(answering - {name}) and name != primary   # a backup that fails while another writer answers is only a warning
+            add("AI text", label, "warn" if covered else "bad",
+                f"{'Backup not working' if covered else 'Not working'}. Last try {_ago(now, info['error_utc'])} failed: {info['error'][:120]}."
+                f"{_cooling(cool, name, now)} " + _llm_hint(name, info["error"], many))
         elif info.get("ok_utc"):
             working.append(label)
             add("AI text", label, "ok", f"Working. {q['used'] if q else 0} of {cap} calls today, last success {_ago(now, info['ok_utc'])}"

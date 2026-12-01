@@ -94,13 +94,13 @@ def test_model_is_anchored_and_directional():
 
 def test_decide_pass_reasons_and_play():
     p, m = packet(p_elo=0.5), model.project(packet(p_elo=0.5), CFG)
-    assert "Coverage" in decide.decide(p, m, 0.60, CFG)["reason"]
+    assert decide.decide(p, m, 0.60, CFG)["reason_code"] == "coverage"
     d = decide.decide(p, m, 1.0, CFG)
-    assert d["verdict"] == "PASS" and "minimum" in d["reason"] and d["selection"] == "home"     # lean is still reported
+    assert d["verdict"] == "PASS" and d["reason_code"] == "edge" and "at least" in d["reason"] and d["selection"] == "home"     # lean is still reported
     big = {"p_home": 0.57, "p_away": 0.43, "adjustments": []}
     d = decide.decide(p, big, 1.0, CFG)
     assert d["verdict"] == "PLAY" and d["selection"] == "home" and d["units"] >= 1 and d["rank_score"] > 0
-    assert "sanity cap" in decide.decide(p, {"p_home": 0.70, "p_away": 0.30, "adjustments": []}, 1.0, CFG)["reason"]
+    assert decide.decide(p, {"p_home": 0.70, "p_away": 0.30, "adjustments": []}, 1.0, CFG)["reason_code"] == "cap"
     p2 = packet()
     p2["inputs"]["market"]["value"] = {"home_ml": -300, "away_ml": 250, "no_vig_home": 0.70, "no_vig_away": 0.30}
     assert decide.decide(p2, {"p_home": 0.725, "p_away": 0.275, "adjustments": []}, 1.0, CFG)["verdict"] == "PASS"   # price loses after vig

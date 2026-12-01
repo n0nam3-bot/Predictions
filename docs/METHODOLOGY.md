@@ -38,6 +38,9 @@ Starting goalies (hockey), starting pitchers (baseball), quarterback and weather
 ## Top picks
 A PLAY with edge at least 4% and coverage at least 95% is marked Top Pick when posted, up to five per ET day. The mark is part of the locked pick.
 
+## Reading a card in plain English
+Take a lost hockey pick: the bookmaker priced Nashville at +120 and Ottawa at −142. Those prices add up to 104.1%, the extra 4.1% being the bookmaker’s built-in cut, so the chance behind +120 is 45.5 / 104.1 = 43.6%. Our team ratings gave Nashville 54.6% (a rating gap of −3 plus 35 points for playing at home). We trust the ratings 25% and the price the remainder, which gives 46.4%. The gap, 2.7 points, is the edge. At 46.4% the fair price is +116, and +120 pays a little more, so the bet is worth about +2.1% of the stake if our number is right. It is also right to expect it to lose 54 times in 100: over 100 such bets the typical swing is about 11 units either way, so wins and losses alone need thousands of bets to show a 2% edge. That is why the project tracks the model check and closing line value as well. The page shows all of this as an “In plain English” box on every card.
+
 ## Final scores
 Every game that has started is refreshed from the scoreboard every few minutes until it is final; the page then shows both names and scores (a fight shows the winner and how it ended). A final score is shown for every game, not only for PLAY picks. Only PLAY picks are graded and counted.
 

@@ -208,8 +208,8 @@ def test_a_fight_without_a_line_gets_a_records_only_lean_and_no_bet():
     assert d["verdict"] == "PASS" and d["selection"] == "home" and d["model_prob"] == m["p_home"] and d["edge"] is None
     assert pk["game"]["weight_class"] == "Lightweight" and pk["inputs"]["ratings"]["value"]["home_record"] == "11-1-0"
     text = narrative.template(pk, m, d)
-    assert text["headline"] == "Pass. Lean: Tomas Reyes-Hale"
-    assert "betting line is unavailable" in text["thesis"][1] and "11-1-0" in text["matchup"]
+    assert text["headline"] == "No bet. Our pick to win: Tomas Reyes-Hale"
+    assert "betting price is unavailable" in text["thesis"][1] and "11-1-0" in text["matchup"]
     assert "Lightweight, 3 rounds" in text["context"]
     assert narrative.validate_all(text, pk, m, d) == []                # the template passes the same checks as AI text
 
@@ -222,7 +222,7 @@ def test_a_fight_with_a_line_blends_the_records_toward_the_market_and_still_pass
     assert min(m["rating_home"], m["market_home"]) <= m["p_home"] <= max(m["rating_home"], m["market_home"])
     cov = facts.coverage(pk, CFG["coverage_weights"])
     assert d["verdict"] == "PASS" and cov < CFG["thresholds"]["play_min_coverage"] and d["selection"] == "home"
-    assert "Coverage" in d["reason"]
+    assert d["reason_code"] == "coverage"
     assert narrative.validate_all(narrative.template(pk, m, d), pk, m, d) == []
 
 

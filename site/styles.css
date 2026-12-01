@@ -200,3 +200,12 @@ footer p + p { margin-top: var(--s3); }
 .l3 { display: block; margin-top: 3px; font-size: var(--t-xs); font-weight: 600; color: var(--fg); text-wrap: pretty; }
 .l3.live { color: var(--accent); }
 .detail .res-line { margin: 0 0 var(--s2); font-weight: 700; }
+
+/* ---- plain-English layer: warning chip, the summary box, the help list */
+.chip.warn { background: var(--gold-bg); color: var(--gold); }
+.plain { margin: 0 0 var(--s3); padding: var(--s3); border-radius: var(--r-tile); background: var(--wash); }
+.plain b { display: block; margin-bottom: var(--s1); font-size: var(--t-2xs); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.plain p { margin: 0 0 var(--s2); font-size: var(--t-s); }
+.plain p:last-child { margin-bottom: 0; }
+.help { margin: var(--s2) 0; padding-left: var(--s4); }
+.help li { margin: 0 0 var(--s2); font-size: var(--t-s); }

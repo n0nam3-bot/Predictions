@@ -69,6 +69,65 @@
   /* Win chance of the pick as a whole percent: 0.583 -> "58%". */
   function chance(p) { return p == null || !isFinite(Number(p)) ? '' : Math.round(Number(p) * 100) + '%'; }
 
-  const api = { toWin: toWin, meter: meter, plain: plain, signed: signed, result: result, resultText: resultText, leanHit: leanHit, chance: chance };
+  /* ---- the same card in plain English ---- */
+  const fmtOdds = (o) => (Number(o) > 0 ? '+' : '\u2212') + Math.abs(Math.round(Number(o)));
+  const pctN = (x) => (Number(x) * 100).toFixed(1) + '%';
+  const betSize = (u) => (u >= 3 ? 'bigger' : u === 2 ? 'medium' : 'small');
+
+  /* What the model never sees, per sport. The chip is shown on the card; the sentence goes in the plain summary. */
+  const NOT_CHECKED = { nhl: 'starting goalies', mlb: 'starting pitchers', nba: 'late scratches', nfl: 'quarterback news and weather',
+    ncaaf: 'who is hurt or out', ufc: 'styles, reach, age, layoffs and weight cuts', dwcs: 'styles, reach, age, layoffs and weight cuts' };
+  const CHIP = { nhl: 'Goalie not checked', mlb: 'Pitcher not checked', ncaaf: 'Injuries not checked' };
+  const chipText = (sport) => CHIP[sport] || '';
+  const confidenceWord = (c) => (Number(c) <= 3 ? 'low' : Number(c) <= 6 ? 'medium' : 'high');
+
+  /* Short sentences built from the stored numbers, so they work on every card, old or new. */
+  function plainSummary(g) {
+    const p = g && g.pick;
+    if (!p) return [];
+    const out = [], mp = p.model_prob, kp = p.market_prob;
+    if (g.kind === 'bout') {
+      if (p.lean_name && mp != null) out.push('Our pick is ' + p.lean_name + ', with a ' + chance(mp) + ' chance. It comes only from the two fighters\u2019 records, so it is a rough guide.');
+      if (kp != null) out.push('The bookmaker\u2019s price implies ' + chance(kp) + '.');
+      out.push('We do not suggest bets on fights.');
+      return out;
+    }
+    if (p.verdict === 'PLAY' && mp != null && kp != null && p.odds != null) {
+      const gap = (p.edge != null ? p.edge : mp - kp) * 100, how = gap < 3 ? 'a little' : gap < 6 ? 'somewhat' : 'noticeably';
+      out.push('The bookmaker\u2019s price on ' + p.selection_name + ' is ' + fmtOdds(p.odds) + '. After taking out the bookmaker\u2019s built-in cut, that means a ' + pctN(kp) + ' chance of winning.');
+      out.push('We think the chance is ' + pctN(mp) + ', which is ' + gap.toFixed(1) + ' points higher, so the price is ' + how + ' better than it should be.');
+      out.push('We suggest a ' + betSize(p.units) + ' bet: ' + p.units + ' unit' + (p.units === 1 ? '' : 's') + ' (a unit is your normal bet size). Confidence ' + p.confidence +
+        ' of 10 (' + confidenceWord(p.confidence) + '). Even when our number is right, a bet like this loses about ' + Math.round((1 - mp) * 100) + ' times in 100.');
+    } else if (p.lean_name && mp != null && kp != null) {
+      out.push('No bet. We lean ' + p.lean_name + ': we think ' + pctN(mp) + ', and the bookmaker\u2019s price implies ' + pctN(kp) + '.');
+      if (p.reason) out.push(p.reason);
+    } else {
+      out.push('No bet.' + (p.reason ? ' ' + p.reason : ''));
+    }
+    if (NOT_CHECKED[g.sport]) out.push('We do not check ' + NOT_CHECKED[g.sport] + '.');
+    return out;
+  }
+
+  /* After the game: what happened to a suggested bet, and whether the price moved after we posted. */
+  function gradeSentences(g) {
+    const gr = g && g.grade, p = g && g.pick;
+    if (!gr || ['W', 'L', 'V'].indexOf(gr.grade) < 0) return [];
+    const out = [];
+    if (gr.grade === 'V') out.push('Result: void (a tie, a push or a cancelled game), so the bet is returned.');
+    else {
+      const u = Math.abs(Number(gr.profit_units || 0));
+      out.push(gr.grade === 'W' ? 'Result: won. This bet made ' + plain(u) + ' unit' + (u === 1 ? '' : 's') + '.' : 'Result: lost. This bet lost ' + plain(u) + ' unit' + (u === 1 ? '' : 's') + '.');
+    }
+    if (gr.closing_odds != null && p && p.odds != null) {
+      const a = Number(p.odds), c = Number(gr.closing_odds);
+      out.push(a === c ? 'The bookmaker\u2019s price at game time was ' + fmtOdds(c) + ', the same as when we posted.'
+        : a > c ? 'The price at game time was ' + fmtOdds(c) + '. We posted ' + fmtOdds(a) + ', which was the better price.'
+        : 'The price at game time was ' + fmtOdds(c) + ', better than the ' + fmtOdds(a) + ' we posted.');
+    }
+    return out;
+  }
+
+  const api = { toWin: toWin, meter: meter, plain: plain, signed: signed, result: result, resultText: resultText, leanHit: leanHit, chance: chance,
+    plainSummary: plainSummary, gradeSentences: gradeSentences, chipText: chipText, confidenceWord: confidenceWord, fmtOdds: fmtOdds };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PicksLib = api;
 })(typeof window !== 'undefined' ? window : globalThis);

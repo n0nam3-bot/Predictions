@@ -80,3 +80,59 @@ test('win chance prints as a whole percent', () => {
   assert.equal(L.chance(undefined), '');
   assert.equal(L.chance('x'), '');
 });
+
+const nash = {
+  kind: 'team', sport: 'nhl', status: 'final', home: 'Nashville Predators', away: 'Ottawa Senators', home_score: 2, away_score: 3, winner: 'away',
+  pick: { verdict: 'PLAY', selection_name: 'Nashville Predators', odds: 120, model_prob: 0.464, market_prob: 0.436, edge: 0.0272, units: 1, confidence: 3 },
+  grade: { grade: 'L', profit_units: -1, closing_odds: 120 },
+};
+
+test('a suggested bet is explained in four plain sentences with no betting jargon', () => {
+  const s = L.plainSummary(nash);
+  assert.equal(s.length, 4);
+  assert.match(s[0], /price on Nashville Predators is \+120.*43\.6% chance of winning/);
+  assert.match(s[1], /46\.4%.*2\.7 points higher.*a little better than it should be/);
+  assert.match(s[2], /small bet: 1 unit \(a unit is your normal bet size\)\. Confidence 3 of 10 \(low\).*loses about 54 times in 100/);
+  assert.equal(s[3], 'We do not check starting goalies.');
+  assert.doesNotMatch(s.join(' '), /Elo|no-vig|moneyline|coverage|vig\b/i);
+});
+
+test('the size of the suggested bet and the gap decide the words', () => {
+  const big = { ...nash, sport: 'nba', pick: { ...nash.pick, odds: -243, model_prob: 0.749, market_prob: 0.682, edge: 0.067, units: 3, confidence: 8 } };
+  const s = L.plainSummary(big);
+  assert.match(s[0], /is \u2212243/);
+  assert.match(s[1], /noticeably better/);
+  assert.match(s[2], /bigger bet: 3 units.*\(high\)/);
+  assert.match(s[3], /late scratches/);
+  assert.match(L.plainSummary({ ...nash, pick: { ...nash.pick, units: 2, edge: 0.045 } })[2], /medium bet: 2 units/);
+});
+
+test('a pass says there is no bet and why; a fight says it is only a rough guide', () => {
+  const pass = { kind: 'team', sport: 'nba', pick: { verdict: 'PASS', lean_name: 'Bulls', model_prob: 0.52, market_prob: 0.5, edge: 0.02, reason: 'Our edge is only 2.0%.' } };
+  assert.deepEqual(L.plainSummary(pass), ['No bet. We lean Bulls: we think 52.0%, and the bookmaker\u2019s price implies 50.0%.', 'Our edge is only 2.0%.', 'We do not check late scratches.']);
+  assert.deepEqual(L.plainSummary({ kind: 'team', sport: 'mlb', pick: { verdict: 'PASS', lean_name: null } }), ['No bet.', 'We do not check starting pitchers.']);
+  const fight = { kind: 'bout', sport: 'ufc', pick: { verdict: 'PASS', lean_name: 'Ivo Brandt', model_prob: 0.639, market_prob: null } };
+  const f = L.plainSummary(fight);
+  assert.match(f[0], /Our pick is Ivo Brandt, with a 64% chance.*only from the two fighters.*rough guide/);
+  assert.equal(f[f.length - 1], 'We do not suggest bets on fights.');
+  assert.deepEqual(L.plainSummary({ kind: 'team', pick: null }), []);
+});
+
+test('after the game, a bet says what it made or lost and whether the price moved', () => {
+  assert.deepEqual(L.gradeSentences(nash), ['Result: lost. This bet lost 1 unit.', 'The bookmaker\u2019s price at game time was +120, the same as when we posted.']);
+  const won = { ...nash, grade: { grade: 'W', profit_units: 2.24, closing_odds: 110 } };
+  assert.deepEqual(L.gradeSentences(won), ['Result: won. This bet made 2.24 units.', 'The price at game time was +110. We posted +120, which was the better price.']);
+  assert.match(L.gradeSentences({ ...nash, grade: { grade: 'W', profit_units: 1, closing_odds: 135 } })[1], /better than the \+120 we posted/);
+  assert.deepEqual(L.gradeSentences({ ...nash, grade: { grade: 'V', profit_units: 0 } }), ['Result: void (a tie, a push or a cancelled game), so the bet is returned.']);
+  assert.deepEqual(L.gradeSentences({ ...nash, grade: null }), []);
+});
+
+test('hockey and baseball cards carry a warning chip; confidence has a word', () => {
+  assert.equal(L.chipText('nhl'), 'Goalie not checked');
+  assert.equal(L.chipText('mlb'), 'Pitcher not checked');
+  assert.equal(L.chipText('ncaaf'), 'Injuries not checked');
+  assert.equal(L.chipText('nba'), '');
+  assert.deepEqual([1, 3, 4, 6, 7, 10].map(L.confidenceWord), ['low', 'low', 'medium', 'medium', 'high', 'high']);
+  assert.equal(L.fmtOdds(-243), '\u2212243');
+  assert.equal(L.fmtOdds(120.4), '+120');
+});

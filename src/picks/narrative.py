@@ -5,10 +5,12 @@ import json
 from . import validator
 
 SECTIONS = ["market", "matchup", "context", "projection", "risk"]
-PERSONA = ("You are an elite sportsbook market analyst and quantitative sports data scientist. "
-           "Be objective and ruthless with numbers. No fluff, no clichés, no hype. "
+PERSONA = ("You explain sports betting analysis to someone who has never bet before. Use plain, everyday English and short sentences. "
+           "Say 'the bookmaker's price' instead of 'moneyline' or 'odds', 'chance' instead of 'probability', 'team rating' instead of 'Elo', "
+           "and use the word 'edge' only with a short explanation (our chance minus the bookmaker's). Be honest and specific with numbers. "
            "Use ONLY facts present in the JSON you are given. Never invent a number, name, injury or trend. "
-           "If an input is listed as unavailable, say it is unavailable. Recommend PASS when there is no edge.")
+           "If an input is listed as unavailable, say it is unavailable, using the word 'unavailable' in that sentence. "
+           "Say there is no bet when there is no edge.")
 
 
 def pct(x):
@@ -24,14 +26,26 @@ def _name(packet, side):
 
 
 UNKNOWN = {
-    "nhl": "The starting goalies are not in this data, and goaltending is the biggest swing factor in hockey.",
-    "nba": "Late scratches and rotation changes are not captured, and they can move an NBA line quickly.",
-    "nfl": "Quarterback status and weather are not factored in.",
-    "mlb": "The starting pitchers are not in this data, and they drive baseball lines.",
-    "ncaaf": "Injury reports, quarterback status, transfers and opt-outs are unavailable here, and college lines react to them quickly.",
-    "ufc": "Fighter styles, reach, age, layoffs, weight cuts and camp news are unavailable, and a record shows results, not the quality of the opposition.",
-    "dwcs": "Fighter styles, reach, age, layoffs, weight cuts and camp news are unavailable, and a record shows results, not the quality of the opposition.",
+    "nhl": "We do not know who starts in goal, and the goalie is the biggest swing factor in hockey.",
+    "nba": "Late scratches and rotation changes are not captured, and they can swing an NBA game.",
+    "nfl": "Quarterback news and weather are not factored in.",
+    "mlb": "We do not know the starting pitchers, and they matter a great deal in baseball.",
+    "ncaaf": "Injury reports, quarterback status, transfers and opt-outs are unavailable here, and college games can change quickly with that news.",
+    "ufc": "Fighter styles, reach, age, layoffs, weight cuts and camp news are unavailable, and a record shows results, not who the opponents were.",
+    "dwcs": "Fighter styles, reach, age, layoffs, weight cuts and camp news are unavailable, and a record shows results, not who the opponents were.",
 }
+# What the model never sees, per sport, in a few words. The page shows it on the card and the text repeats it.
+NOT_CHECKED = {"nhl": "starting goalies", "mlb": "starting pitchers", "nba": "late scratches", "nfl": "quarterback news and weather",
+               "ncaaf": "who is hurt or out", "ufc": "styles, reach, age, layoffs and weight cuts", "dwcs": "styles, reach, age, layoffs and weight cuts"}
+
+
+def _data_line(packet):
+    """How much information we had, and the one thing for this sport that we never check."""
+    dc, sport = packet.get("data_check") or {}, packet["game"]["sport"]
+    out = f"We had {dc['available']} of the {dc['total']} kinds of data we collect for this game." if dc else ""
+    if NOT_CHECKED.get(sport):
+        out += f" We do not check {NOT_CHECKED[sport]}."
+    return out.strip()
 
 
 def _days(n):
@@ -44,7 +58,7 @@ def _context(packet, model):
     out = []
     sr = inputs["schedule_rest"]["value"]
     if sr:
-        out.append(f"Schedule: {home} {_days(sr['home_days_off'])}, {away} {_days(sr['away_days_off'])}. "
+        out.append(f"Rest: {home} {_days(sr['home_days_off'])}, {away} {_days(sr['away_days_off'])}. "
                    f"Games in the last 7 days including this one: {home} {sr['home_games_in_last_7_days']}, {away} {sr['away_games_in_last_7_days']}.")
     else:
         out.append(f"Rest and schedule are unavailable ({inputs['schedule_rest']['reason']}).")
@@ -63,7 +77,7 @@ def _context(packet, model):
                 out.append(f"{name} out or doubtful: " + ", ".join(names) + (f", plus {lt} on long-term injured reserve (not listed)." if lt else "."))
             else:
                 out.append(f"{name} has nobody listed out or doubtful" + (f" ({lt} on long-term injured reserve, not listed)." if lt else "."))
-        out.append("The feed lists who is out, not how much each player matters, so the size of these absences is not measured.")
+        out.append("The injury list shows who is out, not how important each player is, so we cannot measure how much these absences matter.")
     else:
         out.append(f"Injury data is unavailable ({inputs['injuries']['reason']}).")
     return " ".join(out)
@@ -73,8 +87,8 @@ def _bout_matchup(g, rat):
     home, away = g["home"], g["away"]
     return (f"Official records: {home} {rat['home_record']} ({rat['home_fights']} fights, {pct(rat['home_win_rate'])} won), "
             f"{away} {rat['away_record']} ({rat['away_fights']} fights, {pct(rat['away_win_rate'])} won). "
-            f"Each record is pulled toward an even split by {rat['prior_fights']} pseudo-fights so a short record is not overrated, "
-            f"and the records alone give {home} {pct(rat['p_home'])}. A record shows results, not the quality of the opposition.")
+            f"To keep a short record from looking better than it is, we add {rat['prior_fights']} pretend fights, half won and half lost. "
+            f"On the records alone, {home} has a {pct(rat['p_home'])} chance. A record shows results, not who the opponents were.")
 
 
 def _bout_context(g):
@@ -86,83 +100,85 @@ def template(packet, model, decision):
     g, inputs = packet["game"], packet["inputs"]
     home, away = g["home"], g["away"]
     mk, rat = inputs["market"]["value"], inputs["ratings"]["value"]
+    bout = g["kind"] == "bout"
     sec = {}
     if mk:
-        line = (f"Moneyline: {home} {mk['home_ml']:+.0f}, {away} {mk['away_ml']:+.0f}"
-                f"{' at ' + mk['book'] if mk.get('book') else ''}. No-vig chance: {home} {pct(mk['no_vig_home'])}, "
-                f"{away} {pct(mk['no_vig_away'])} (vig {pct(mk['vig'])}).")
+        who = mk["book"] if mk.get("book") else "The bookmaker"
+        line = (f"{who} has {home} at {mk['home_ml']:+.0f} and {away} at {mk['away_ml']:+.0f}. Once the bookmaker's built-in cut "
+                f"({pct(mk['vig'])}) is taken out, those prices say {home} wins {pct(mk['no_vig_home'])} of the time and {away} {pct(mk['no_vig_away'])}.")
         op = mk.get("opening")
         if op and (op["home_ml"], op["away_ml"]) != (mk["home_ml"], mk["away_ml"]):
-            line += f" First seen at {op['home_ml']:+.0f} / {op['away_ml']:+.0f}."
+            line += f" The prices first showed at {op['home_ml']:+.0f} and {op['away_ml']:+.0f}."
         sec["market"] = line
-    elif g["kind"] == "bout":
-        sec["market"] = "The betting line is unavailable for this fight, so nothing can be priced."
+    elif bout:
+        sec["market"] = "The betting price is unavailable for this fight, so nothing can be compared."
     else:
-        sec["market"] = "Market line is unavailable for this game, so nothing can be priced."
-    if rat and g["kind"] == "bout":
+        sec["market"] = "The betting price is unavailable for this game, so we have nothing to compare our number with."
+    if rat and bout:
         sec["matchup"] = _bout_matchup(g, rat)
     elif rat:
         stronger = home if rat["home_elo"] >= rat["away_elo"] else away
-        sec["matchup"] = (f"Elo ratings from {rat['home_games']} games for {home} and {rat['away_games']} for {away}: {home} {rat['home_elo']}, {away} {rat['away_elo']} "
-                          f"({stronger} rates stronger by {rat['elo_gap']}). "
-                          + (f"This is a neutral-site game, so there is no home edge and that is {pct(rat['p_home'])} for {home}. " if rat.get("neutral")
-                             else f"With a home edge of {rat['home_adv']} rating points that is {pct(rat['p_home'])} for {home}. ") +
-                          f"Average margin: {home} {signed(rat['home_margin'], 2)} {rat['unit']} per game ({rat['home_record']}), "
+        gap = f"{stronger} is rated stronger by {rat['elo_gap']} points." if rat["elo_gap"] else "The two teams are rated the same."
+        place = (f"This game is at a neutral site, so neither team gets a home advantage, which gives {home} a {pct(rat['p_home'])} chance on ratings alone. "
+                 if rat.get("neutral") else
+                 f"Adding {rat['home_adv']} points for playing at home, that gives {home} a {pct(rat['p_home'])} chance on ratings alone. ")
+        sec["matchup"] = (f"Our team ratings are built from past results. {home} is rated {rat['home_elo']} (from {rat['home_games']} games) and "
+                          f"{away} {rat['away_elo']} (from {rat['away_games']} games). {gap} " + place +
+                          f"Average winning margin per game: {home} {signed(rat['home_margin'], 2)} {rat['unit']} ({rat['home_record']}), "
                           f"{away} {signed(rat['away_margin'], 2)} ({rat['away_record']}).")
-    elif g["kind"] == "bout":
-        sec["matchup"] = ("Fighter statistics are not connected, so this bout is shown with the market only and has no matchup analysis."
-                          if mk else "Fighter statistics are not connected, so this bout has no matchup analysis.")
+    elif bout:
+        sec["matchup"] = ("Fighter statistics are not connected, so this fight has no matchup analysis beyond the price."
+                          if mk else "Fighter statistics are not connected, so this fight has no matchup analysis.")
     else:
         sec["matchup"] = f"The team rating is unavailable: {inputs['ratings']['reason']}."
-    sec["context"] = _context(packet, model) if g["kind"] == "team" else _bout_context(g)
+    sec["context"] = _context(packet, model) if not bout else _bout_context(g)
     if model and model.get("no_market") and decision.get("model_prob") is not None:
-        sec["projection"] = (f"Records-only projection: {home} {pct(model['p_home'])}, {away} {pct(model['p_away'])}. "
-                             "With the betting line unavailable, no edge can be measured and no bet is recorded.")
+        sec["projection"] = (f"On the fighters' records alone, {home} has a {pct(model['p_home'])} chance and {away} {pct(model['p_away'])}. "
+                             "With the betting price unavailable, we cannot measure an edge, so no bet is suggested.")
     elif model and decision.get("model_prob") is not None:
         sel = _name(packet, decision["selection"])
         if model["rated"]:
-            head = (f"Ratings alone give {home} {pct(model['rating_home'])}. The model weights the rating at {model['shrink'] * 100:.0f}% "
-                    f"and the market at the remainder, giving {home} {pct(model['p_home'])}. ")
+            head = (f"On ratings alone, {home} has a {pct(model['rating_home'])} chance. We trust the ratings {model['shrink'] * 100:.0f}% and the "
+                    f"bookmaker's price the remainder, which gives {home} a {pct(model['p_home'])} chance. ")
         else:
-            head = "The team rating is unavailable, so the model equals the market. "
-        sec["projection"] = (head + f"Side with the most value, {sel}: model {pct(decision['model_prob'])} vs market {pct(decision['market_prob'])}, "
-                             f"edge {decision['edge'] * 100:.1f}%, fair price {decision['fair_odds']:+d} vs quoted {decision['odds']:+.0f}.")
+            head = "The team rating is unavailable, so our number is simply the bookmaker's. "
+        lead = f"Our pick is {sel}" if bout else f"The best price is on {sel}"
+        sec["projection"] = (head + f"{lead}: we say {pct(decision['model_prob'])}, the price implies {pct(decision['market_prob'])}, "
+                             f"an edge of {decision['edge'] * 100:.1f} points. At our number, {sel} should pay {decision['fair_odds']:+d}; "
+                             f"the bookmaker pays {decision['odds']:+.0f}.")
     else:
-        sec["projection"] = "No projection: the model needs a market line to anchor to."
+        sec["projection"] = "No projection: we need a betting price to compare our number with."
     missing = [u["label"] for u in packet["unavailable"]]
     risk = UNKNOWN.get(g["sport"], "")
-    if missing and g["kind"] == "team":
-        risk += (" " if risk else "") + "Missing inputs: " + ", ".join(missing) + "."
-    sec["risk"] = risk or "Late news can move the line after publication."
+    if missing and not bout:
+        risk += (" " if risk else "") + "Not available for this game: " + ", ".join(missing) + "."
+    sec["risk"] = risk or "Late news can move the price after we post."
+    noun = "fight" if bout else "game"
+    code = decision.get("reason_code")
     if decision["verdict"] == "PLAY":
         sel = _name(packet, decision["selection"])
-        headline = f"PLAY: {sel} moneyline {decision['odds']:+.0f}"
-        thesis = [f"Model {pct(decision['model_prob'])} vs no-vig market {pct(decision['market_prob'])}: edge {decision['edge'] * 100:.1f}%.",
-                  f"Quoted {decision['odds']:+.0f} beats the fair price of {decision['fair_odds']:+d}.",
-                  f"Coverage {pct(decision['coverage'])} of critical inputs."]
-    elif g["kind"] == "bout" and model and model.get("no_market") and decision.get("model_prob") is not None:
+        headline = f"Our pick: {sel} to win at {decision['odds']:+.0f}"
+        thesis = [f"We say {sel} wins {pct(decision['model_prob'])} of the time. The bookmaker's price implies {pct(decision['market_prob'])}. "
+                  f"That {decision['edge'] * 100:.1f}-point gap is our edge.",
+                  f"If our number is right, {sel} should pay {decision['fair_odds']:+d}. The bookmaker pays {decision['odds']:+.0f}, which is a better price.",
+                  _data_line(packet)]
+    elif bout and model and model.get("no_market") and decision.get("model_prob") is not None:
         lean = _name(packet, decision["selection"])
-        headline = f"Pass. Lean: {lean}"
-        thesis = [f"Leans {lean}: {pct(decision['model_prob'])} from the official records.",
-                  "The betting line is unavailable, so the lean is not compared with a price.",
-                  "No bet is recorded for this fight."]
+        headline = f"No bet. Our pick to win: {lean}"
+        thesis = [f"Our pick is {lean}, with a {pct(decision['model_prob'])} chance, based only on the fighters' records.",
+                  "The betting price is unavailable, so we cannot compare our number with it.",
+                  "No bet is suggested for this fight."]
     else:
-        headline = "Pass"
+        headline = f"No bet on this {noun}"
         if decision.get("selection") and decision.get("edge") is not None:
             lean = _name(packet, decision["selection"])
-            first = (f"Leans {lean}: model {pct(decision['model_prob'])} vs market {pct(decision['market_prob'])}, "
-                     f"edge {decision['edge'] * 100:.1f}% against a {decision['min_edge'] * 100:.1f}% minimum.")
+            first = (f"We lean {lean}: we say {pct(decision['model_prob'])}, the bookmaker's price implies {pct(decision['market_prob'])}, "
+                     f"a gap of {decision['edge'] * 100:.1f} points.")
         else:
-            first = decision["reason"] or "No edge."
+            first = decision["reason"] or "We see no edge."
         no_model = decision.get("model_prob") is None
-        second = (f"Ratings alone give {home} {pct(model['rating_home'])}; the no-vig market gives {home} {pct(model['market_home'])}."
-                  if model and model.get("rated") and decision.get("edge") is not None and not (decision["reason"] or "").startswith("Coverage")
-                  else decision["reason"] or "No edge.")
-        if no_model:
-            second = UNKNOWN.get(g["sport"], "Not enough data to compare a model with the market.")
-        cov_reason = (decision["reason"] or "").startswith("Coverage")
-        noun = "fight" if g["kind"] == "bout" else "game"
-        thesis = [first, second, f"No bet is recorded for this {noun}." if (cov_reason or no_model) else f"Coverage {pct(decision['coverage'])} of critical inputs, and no bet is recorded."]
+        second = UNKNOWN.get(g["sport"], "Not enough data to compare our number with the price.") if no_model else decision["reason"] or "We see no edge."
+        thesis = [first, second, f"No bet is suggested for this {noun}. " + _data_line(packet)]
     return {**sec, "headline": headline, "thesis": thesis}
 
 
@@ -175,21 +191,21 @@ def signals(packet, model):
     if rat and packet["game"]["kind"] == "bout":
         out.append(f"Records {rat['home_record']} vs {rat['away_record']}")
     elif rat and rat["elo_gap"] >= 40:
-        out.append(f"{side(rat['home_elo'] >= rat['away_elo'])} rated higher by {rat['elo_gap']}")
+        out.append(f"{side(rat['home_elo'] >= rat['away_elo'])} team rated stronger by {rat['elo_gap']} points")
     sr = inp["schedule_rest"]["value"]
     if sr and sr["home_back_to_back"] != sr["away_back_to_back"]:
-        out.append(f"{side(sr['home_back_to_back'])} on a back-to-back")
+        out.append(f"{side(sr['home_back_to_back'])} team plays a second day in a row")
     inj = inp["injuries"]["value"]
     if inj:
         n_home, n_away = len(inj["home"]), len(inj["away"])
         if max(n_home, n_away):
-            out.append(f"{side(n_home >= n_away)}: {max(n_home, n_away)} out or doubtful")
+            out.append(f"{side(n_home >= n_away)} team: {max(n_home, n_away)} out or doubtful")
     rf = inp["recent_form"]["value"]
     if rf and rf["home"]["games"] >= 3 and rf["away"]["games"] >= 3:
         hr, ar = rf["home"]["w"] / rf["home"]["games"], rf["away"]["w"] / rf["away"]["games"]
         if abs(hr - ar) >= 0.4:
             t = rf["home"] if hr > ar else rf["away"]
-            out.append(f"{side(hr > ar)} {t['w']}-{t['l']} in its last {t['games']}")
+            out.append(f"{side(hr > ar)} team {t['w']}-{t['l']} in its last {t['games']}")
     return out[:3]
 
 
@@ -201,7 +217,8 @@ def validate_all(narr, packet, model, decision):
 def llm_prompt(packet, model, decision, base):
     schema = {k: "string" for k in SECTIONS}
     schema["thesis"] = ["string", "string", "string"]
-    user = ("Rewrite the analysis below in tighter, sharper language without adding facts.\n"
+    user = ("Rewrite the analysis below in plain, friendly language for a beginner. Keep every number exactly as given, add no facts and no "
+            "new numbers, and keep each section to one to three short sentences.\n"
             "Return ONLY JSON with keys " + json.dumps(schema) + ".\n"
             "FACTS: " + json.dumps({"packet": packet, "model": model, "decision": decision}, default=str) + "\n"
             "DRAFT: " + json.dumps({k: base[k] for k in SECTIONS + ["thesis"]}))

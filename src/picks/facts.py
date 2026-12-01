@@ -138,7 +138,8 @@ def build_packet(store, game, now, cfg=None, cache=None):
         info.update({"weight_class": meta.get("weight_class"), "rounds": meta.get("rounds")})
     else:
         info["neutral"] = bool(game.get("neutral"))
-    return {"game": info, "inputs": inputs, "unavailable": unavailable}
+    have = sum(1 for v in inputs.values() if v["value"] is not None)
+    return {"game": info, "inputs": inputs, "unavailable": unavailable, "data_check": {"available": have, "total": len(inputs)}}
 
 
 def coverage(packet, weights):

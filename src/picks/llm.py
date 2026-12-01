@@ -151,7 +151,8 @@ def classify(exc):
     m = re.match(r"HTTP (\d{3})", msg)
     code = int(m.group(1)) if m else 0
     if code == 402 or "need a subscription" in low or "payment required" in low:
-        return "auth", 21600                         # the account needs a plan or credit: nothing to retry for hours
+        return "auth", 1800                          # the account needs a plan or credit. The owner can fix that any minute and a
+                                                     # refused call costs nothing, so look again every 30 minutes
     if code in (401, 403) or "api key not valid" in low:
         return "auth", 3600
     if code == 404 or "is not found" in low:
@@ -249,6 +250,42 @@ class Chain:
         cool = self._cooldowns()
         if cool.pop(f"{name}/{model}", None) is not None:
             self._put("llm_cooldown", cool)
+
+    # ---- keeping the Status panel truthful about fallbacks
+    def probe(self, max_age_hours=12):
+        """Ask every provider that has a key but has not answered lately for one tiny reply. A fallback is only called when the
+        provider before it fails, so without this its Status row would show an old failure (or nothing) for as long as the
+        first provider keeps working, and could not tell the owner that a fix, such as starting a free plan, worked.
+        A provider that is resting after a refusal is looked at again when the rest ends. Returns {provider: 'ok' | kind}."""
+        out = {}
+        status = self._snap("llm_status", {})
+        cutoff = iso(parse_utc(self.now) - timedelta(hours=max_age_hours))
+        for name, env_key, fn in self.available():
+            info = status.get(name, {})
+            if info.get("ok_utc", "") >= cutoff and info.get("ok_utc", "") >= info.get("error_utc", ""):
+                continue                                          # it answered recently and nothing has failed since
+            cap = self.cfg[name]["daily_cap"]
+            if self._used(name) >= 0.85 * cap:
+                continue
+            key = self.env[env_key].strip()
+            mods = self.models(name, fn, key)
+            model = next((m for m in mods if not self.cooling_until(name, m)), None)
+            if model is None:
+                continue
+            READ_TIMEOUT[0] = 15
+            try:
+                fn(key, model, 'Reply with only this JSON: {"ok": true}', "ping")
+            except Exception as exc:
+                out[name] = self._fail(name, model, exc, [m for m in mods if m != model])
+                self._record(name, False, f"{model}: {str(exc)[:70]}")
+            else:
+                self._count(name, cap)
+                self._ok(name, model)
+                self._record(name, True, model=model)
+                out[name] = "ok"
+            finally:
+                READ_TIMEOUT[0] = 25
+        return out
 
     # ---- which models to try
     def _extra_models(self, name, fn, key):

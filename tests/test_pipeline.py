@@ -135,7 +135,7 @@ def test_full_flow_play_top_pick_grade_and_records(s):
     assert p["selection"] == "home" and p["units"] >= 1 and p["coverage"] == 1.0
     payload = json.loads(p["payload_json"])
     assert payload["narrative_source"] == "template" and payload["validator_problems"] == []
-    assert payload["lean_name"] == "Harbor City Anglers" and "Elo" in payload["narrative"]["matchup"]
+    assert payload["lean_name"] == "Harbor City Anglers" and "team ratings" in payload["narrative"]["matchup"]
     src.games = [dict(g, status="final", winner="home", home_score=110, away_score=99)]
     assert pipeline.run_grade(s, src, cfg, start + timedelta(hours=4))["graded"] == 1
     gr = s.q("SELECT * FROM grades")[0]
@@ -153,7 +153,7 @@ def test_pass_rows_still_name_the_lean(s):
     pipeline.run_schedule(s, src, CFG, T0)
     pipeline.run_tick(s, src, CFG, start - timedelta(minutes=30))
     row = pipeline.get_snapshot(s, "latest")["games"][0]["pick"]
-    assert row["verdict"] == "PASS" and row["lean_name"] == "Harbor City Anglers" and row["headline"] == "Pass"
+    assert row["verdict"] == "PASS" and row["lean_name"] == "Harbor City Anglers" and row["headline"] == "No bet on this game"
     assert row["model_prob"] is not None and row["market_prob"] is not None
     text = "\n".join(row["narrative"][k] for k in ("market", "matchup", "context", "projection", "risk") if k in row["narrative"])
     assert "fighter" not in text.lower() and "striking" not in text.lower()

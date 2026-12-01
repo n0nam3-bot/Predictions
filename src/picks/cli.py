@@ -112,6 +112,11 @@ def main(argv=None, source=None, env=None):
             from .sources.oddsapi import OddsAPISource
             odds = OddsAPISource(env_["ODDS_API_KEY"], st, now)
         out = pipeline.run_tick(st, source, cfg, now, chain if chain.available() else None, odds)
+        if chain.available():
+            try:                                           # after the picks are out: tells the Status panel whether a fallback works
+                out["ai_check"] = chain.probe()
+            except Exception as exc:
+                out["ai_check"] = {"error": str(exc)[:80]}
         if grade_due:
             pipeline.run_grade(st, source, cfg, now)
             ran.append("grade")
