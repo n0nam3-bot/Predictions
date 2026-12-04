@@ -2,6 +2,10 @@
 from . import market
 
 
+PAUSED = {"nhl": "We are not suggesting hockey bets for now, because we do not check the starting goalie. The analysis is still shown.",
+          "mlb": "We are not suggesting baseball bets for now, because we do not check the starting pitchers. The analysis is still shown."}
+
+
 def decide(packet, model, coverage, cfg):
     th = cfg["thresholds"]
     mk = packet["inputs"]["market"]["value"]
@@ -28,6 +32,9 @@ def decide(packet, model, coverage, cfg):
     out = {**base, "market": "ML", "selection": side, "odds": odds, "model_prob": p, "market_prob": p_mkt,
            "edge": round(edge, 4), "fair_odds": market.prob_to_american(p)}
     ev = market.ev_per_unit(p, odds)
+    sport = packet["game"]["sport"]
+    if sport in (th.get("paused_sports") or []):                      # held back by the owner: shown as analysis, never as a bet
+        return {**out, "reason_code": "paused", "reason": PAUSED.get(sport, f"We are not suggesting {sport.upper()} bets for now. The analysis is still shown.")}
     if coverage < th["play_min_coverage"]:
         return {**out, "reason_code": "coverage", "reason": f"We could check only {coverage:.0%} of the data we want for this game, "
                                                             f"and we need {th['play_min_coverage']:.0%} before we suggest a bet."}

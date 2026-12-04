@@ -13,6 +13,7 @@ thresholds:
   top_min_coverage: 0.95
   top_per_day: 5              # designated at publish time so a locked pick never changes
   max_units: 3
+  paused_sports: []           # sports whose suggested bets are held back (the analysis is still shown), for example [nhl]
 
 model:
   anchor_shrink: 0.25         # the model may close this share of the gap between its rating and the no-vig market
@@ -22,9 +23,11 @@ model:
     rest_day_diff: 0.02
     back_to_back: 0.05
   elo:                        # K = how fast ratings move, home = home-advantage in rating points
-    nba: {k: 20, home: 70}
-    nhl: {k: 8, home: 35}
-    nfl: {k: 20, home: 48}
+    # v0.4.2: lowered after the ledger showed the model rating home teams 3.9 points (4 standard errors) above the bookmaker on 127
+    # analysed games and 29 of 38 plays on the home team. The Status row "Home-side check" shows whether the bias is gone.
+    nba: {k: 20, home: 35}      # was 70
+    nhl: {k: 8, home: 22}       # was 35
+    nfl: {k: 20, home: 25}      # was 48 (only 15 games: widest uncertainty)
     mlb: {k: 6, home: 25}
     ncaaf: {k: 20, home: 65}
 

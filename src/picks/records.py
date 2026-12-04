@@ -116,6 +116,10 @@ def build_lean_summary(rows):
         out[key] = {"n": n, "lean_won_pct": round(100 * sum(side_won) / n, 1), "flat_roi": round(100 * sum(flat) / n, 1),
                     "clv_n": len(moves), "clv": round(sum(moves) / len(moves), 2) if moves else None,
                     "clv_beat_pct": round(100 * sum(1 for m in moves if m > 0) / len(moves), 1) if moves else None,
-                    "ll_model": round(llm, 4), "ll_market": round(llk, 4), "ll_edge": round(llk - llm, 4)}
+                    "ll_model": round(llm, 4), "ll_market": round(llk, 4), "ll_edge": round(llk - llm, 4),
+                    # the model should like the home team about as much as the bookmaker does: a gap means the home advantage is off
+                    "home_bias": round(100 * sum(r["p_model_home"] - r["nv_post_home"] for r in rs) / n, 2),
+                    "home_market_pct": round(100 * sum(r["nv_post_home"] for r in rs) / n, 1),
+                    "home_won_pct": round(100 * sum(1 for r in rs if r["home_won"] == 1) / n, 1)}
     return out
 

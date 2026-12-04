@@ -182,6 +182,16 @@ def compute(store, cfg, now, env):
             parts.append(f"Over {lk['clv_n']} with a closing price the market moved {sign(lk['clv'])} points toward the model's side on average ({lk['clv_beat_pct']:.0f}% of games).")
         parts.append(f"Log loss: model {lk['ll_model']:.3f}, market {lk['ll_market']:.3f}, lower is better. Judge it over several hundred games, not dozens.")
         add("Data", "Model check, all analysed games", "info", " ".join(parts))
+    lean_all = _snap(store, "leans", {}) or {}
+    sides = {k: v for k, v in lean_all.items() if k != "all" and v.get("n", 0) >= 20 and v.get("home_bias") is not None}
+    if sides:
+        off = [k for k, v in sides.items() if v["n"] >= 50 and abs(v["home_bias"]) >= 1.5]
+        txt = "; ".join(f"{k.upper()} {'+' if v['home_bias'] >= 0 else chr(8722)}{abs(v['home_bias']):.1f} points over {v['n']} games "
+                        f"(home teams won {v['home_won_pct']:.0f}%, the bookmaker expected {v['home_market_pct']:.0f}%)" for k, v in sides.items())
+        add("Data", "Home-side check", "warn" if off else "ok",
+            f"How much more (+) or less (\u2212) the model likes the home team than the bookmaker does, on average: {txt}. It should be near zero. "
+            + (f"{', '.join(k.upper() for k in off)} is off by 1.5 points or more, so its home advantage setting needs another look." if off
+               else "Nothing is off by 1.5 points or more."))
     bt = _snap(store, "backtest", {})
     done = {k: v for k, v in bt.items() if v.get("games")}
     add("Data", "Rating check", "ok" if done else "idle",
