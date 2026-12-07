@@ -8,6 +8,7 @@ from test_engine import add_game, mkstore, seed_ratings
 CFG = config.load()
 
 
+CFG["llm"]["mistral"]["enabled"] = True        # the shipped config has it off (no free API any more); these tests exercise the provider
 def build(with_history=True):
     s = mkstore()
     if with_history:
@@ -155,7 +156,7 @@ def test_the_hockey_text_names_the_goalie_and_a_neutral_game_says_so():
     p["game"].update(sport="nhl")
     p["inputs"]["ratings"]["value"]["neutral"] = True
     n = narrative.template(p, m, d)
-    assert "We do not know who starts in goal" in n["risk"] and "We do not check starting goalies" in n["thesis"][2]
+    assert "starting goalie is unavailable to us" in n["risk"] and "We do not check starting goalies" in n["thesis"][2]
     assert "neutral site, so neither team gets a home advantage" in n["matchup"]
 
 

@@ -10,6 +10,7 @@ from test_engine import mkstore
 from test_pipeline import T0, Src, game
 
 CFG = config.load()
+CFG["llm"]["mistral"]["enabled"] = True        # the shipped config has it off (no free API any more); these tests exercise the provider
 MODELS = CFG["llm"]["mistral"]["models"]
 
 
@@ -82,7 +83,7 @@ def test_no_plan_rests_every_model_of_the_provider_not_just_the_first():
     assert sc.calls == []                                           # no wasted call on the second model
 
 
-def test_status_says_the_account_needs_a_plan_not_a_new_model_name():
+def test_status_explains_that_mistral_ended_its_free_api():
     s = mkstore()
     env = {"MISTRAL_API_KEY": "k"}
     err = llm.LLMUnavailable("HTTP 402: You need a subscription to access this API.")
@@ -91,8 +92,8 @@ def test_status_says_the_account_needs_a_plan_not_a_new_model_name():
         llm.Chain(s, CFG, T0, env, sc.providers()).generate("s", "u")
     d = items(status.compute(s, CFG, T0 + timedelta(minutes=1), env))["Mistral"]
     assert d["state"] == "bad" and "402" in d["detail"]
-    assert "not the model name" in d["detail"] and "already started the free plan" in d["detail"] and "MISTRAL_API_KEY" in d["detail"]
-    assert "404" not in d["detail"]
+    assert "no longer includes API access on its free plan" in d["detail"] and "pay-as-you-go" in d["detail"] and "nothing is wrong with the key" in d["detail"].lower()
+    assert "404" not in d["detail"] and "Experiment" not in d["detail"]
 
 
 def test_a_refused_key_is_called_a_key_problem():
@@ -240,15 +241,26 @@ def test_the_tick_checks_a_backup_that_has_never_been_asked(tmp_path, monkeypatc
             return self._body
 
     def fake_post(url, headers=None, json=None, timeout=None):
-        if "mistral" in url:
-            return Resp({"choices": [{"message": {"content": '{"ok": true}'}}]})
-        return Resp({"candidates": [{"content": {"parts": [{"text": '{"ok": true}'}]}}]})
+        if "generativelanguage" in url:
+            return Resp({"candidates": [{"content": {"parts": [{"text": '{"ok": true}'}]}}]})
+        return Resp({"choices": [{"message": {"content": '{"ok": true}'}}]})
 
     monkeypatch.setattr(llm.requests, "post", fake_post)
     monkeypatch.setattr(llm.requests, "get", lambda *a, **k: Resp({"models": [], "data": []}))
-    env = {"PICKS_DB": str(tmp_path / "p.db"), "PICKS_LEDGER_DIR": str(tmp_path / "ledger"), **ENV2}
+    env = {"PICKS_DB": str(tmp_path / "p.db"), "PICKS_LEDGER_DIR": str(tmp_path / "ledger"), "GEMINI_API_KEY": "g", "OPENROUTER_API_KEY": "o"}
     assert cli.main(["tick", "--now", T0.isoformat()], source=Src([]), env=env) == 0
     st = store.connect(env)
     seen = json.loads(st.q("SELECT json FROM snapshots WHERE key = 'llm_status'")[0]["json"])
-    assert seen["mistral"].get("ok_utc") and seen["gemini"].get("ok_utc")
-    assert items(status.compute(st, CFG, T0 + timedelta(minutes=1), env))["Mistral"]["state"] == "ok"
+    assert seen["openrouter"].get("ok_utc") and seen["gemini"].get("ok_utc")
+    assert items(status.compute(st, CFG, T0 + timedelta(minutes=1), env))["OpenRouter"]["state"] == "ok"
+
+
+def test_mistral_is_off_in_the_shipped_config_and_the_status_row_says_why():
+    shipped = config.load()
+    assert shipped["llm"]["mistral"]["enabled"] is False
+    s = mkstore()
+    d = items(status.compute(s, shipped, T0, {"MISTRAL_API_KEY": "k", "GEMINI_API_KEY": "g"}))
+    assert d["Mistral"]["state"] == "off" and "ended free API access in November 2026" in d["Mistral"]["detail"]
+    chain = llm.Chain(s, shipped, T0, {"MISTRAL_API_KEY": "k"}, Multi().providers())
+    assert chain.available() == [] and chain.probe() == {}                          # never asked, never probed
+    assert items(status.compute(s, shipped, T0, {"GEMINI_API_KEY": "g", "MISTRAL_API_KEY": "k"}))["Gemini"]["state"] != "warn"

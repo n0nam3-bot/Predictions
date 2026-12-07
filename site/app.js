@@ -2,7 +2,7 @@
   'use strict';
   const L = window.PicksLib;
   const SPORTS = { nfl: 'NFL', ncaaf: 'NCAAF', nba: 'NBA', nhl: 'NHL', mlb: 'MLB', ufc: 'UFC', dwcs: 'DWCS' };
-  const SITE_VERSION = '0.4.2';
+  const SITE_VERSION = '0.4.3';
   const params = new URLSearchParams(location.search);
   const localHost = ['localhost', '127.0.0.1', ''].includes(location.hostname);
   const state = { tz: 'America/New_York', date: null, filter: 'all', latest: null, days: {}, loading: true, error: '', open: new Set(),
@@ -176,7 +176,7 @@
 
   const SECTIONS = { team: [['market', 'The price'], ['matchup', 'The matchup'], ['context', 'Rest, form and injuries'], ['projection', 'Our number'], ['risk', 'What we cannot see']],
     bout: [['market', 'The price'], ['matchup', 'The fighters'], ['context', 'The fight'], ['projection', 'Our number'], ['risk', 'What we cannot see']] };
-  const INPUT_NAMES = { market: 'prices', ratings: 'team ratings', schedule_rest: 'rest', recent_form: 'recent form', injuries: 'injuries' };
+  const INPUT_NAMES = { market: 'prices', ratings: 'team ratings', schedule_rest: 'rest', recent_form: 'recent form', injuries: 'injuries', goalies: 'starting goalies' };
 
   function detail(g) {
     const p = g.pick, n = p.narrative || {};
@@ -220,7 +220,7 @@
     const edge = p.edge != null ? '<span class="tile"><span class="k">Our edge</span><span class="val">' + (p.edge >= 0 ? '+' : '\u2212') + Math.abs(p.edge * 100).toFixed(1) + '%</span></span>' : '';
     const why = p.model_prob != null && p.market_prob != null ? '<span class="c-why">We say ' + pct(p.model_prob) + ' to win. The bookmaker\u2019s price implies ' + pct(p.market_prob) + '.</span>' : '';
     return '<article class="card ' + cls + '"><button type="button" class="card-btn" data-id="' + esc(g.id) + '" aria-expanded="' + open + '">' +
-      '<span class="c-meta"><span class="chip">' + esc(SPORTS[g.sport]) + '</span><span class="c-time">' + esc(clock(g.start_utc)) + '</span>' + (p.top_pick ? '<span class="chip top">\u2605 Top pick</span>' : '') + (L.chipText(g.sport) ? '<span class="chip warn">' + esc(L.chipText(g.sport)) + '</span>' : '') + stateChip + '</span>' +
+      '<span class="c-meta"><span class="chip">' + esc(SPORTS[g.sport]) + '</span><span class="c-time">' + esc(clock(g.start_utc)) + '</span>' + (p.top_pick ? '<span class="chip top">\u2605 Top pick</span>' : '') + (L.chipText(g.sport, g.pick) ? '<span class="chip warn">' + esc(L.chipText(g.sport, g.pick)) + '</span>' : '') + stateChip + '</span>' +
       '<span class="c-pick"><span class="c-name">' + esc(p.selection_name) + '</span><span class="c-odds">' + odds(p.odds) + '</span></span><span class="c-vs">' + vs + '</span>' + scoreBox(g) +
       '<span class="tiles"><span class="tile risk"><span class="k">Bet</span><span class="val">' + L.plain(p.units) + 'u</span><span class="meter">' + bars + '</span></span>' + second + edge + '</span>' + why +
       '<span class="c-foot"><span>Confidence ' + esc(p.confidence) + ' of 10 (' + L.confidenceWord(p.confidence) + ')</span><span class="c-more"><span class="mo-closed">Explain this pick \u25BE</span><span class="mo-open">Hide \u25B4</span></span></span></button>' +

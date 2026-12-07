@@ -187,7 +187,7 @@ class Chain:
         self.t0 = clock()          # the run's start, for the llm.tick_seconds budget
 
     def available(self):
-        return [p for p in self.providers if self.env.get(p[1]) and p[0] in self.cfg]
+        return [p for p in self.providers if self.env.get(p[1]) and p[0] in self.cfg and self.cfg[p[0]].get("enabled", True) is not False]
 
     # ---- bookkeeping in the database
     def _snap(self, key, default):

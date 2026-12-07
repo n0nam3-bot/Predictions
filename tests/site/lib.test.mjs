@@ -136,3 +136,17 @@ test('hockey and baseball cards carry a warning chip; confidence has a word', ()
   assert.equal(L.fmtOdds(-243), '\u2212243');
   assert.equal(L.fmtOdds(120.4), '+120');
 });
+
+test('a hockey card loses its warning once the starting goalies were read', () => {
+  const withGoalies = { ...nash, pick: { ...nash.pick, inputs: { goalies: { available: true } } } };
+  const without = { ...nash, pick: { ...nash.pick, inputs: { goalies: { available: false } } } };
+  assert.equal(L.chipText('nhl', withGoalies.pick), '');
+  assert.equal(L.chipText('nhl', without.pick), 'Goalie not checked');
+  assert.equal(L.chipText('nhl', nash.pick), 'Goalie not checked');          // a pick made before goalies were read
+  assert.equal(L.chipText('nhl'), 'Goalie not checked');
+  assert.equal(L.chipText('mlb', withGoalies.pick), 'Pitcher not checked');  // only hockey has the goalie input
+  const s = L.plainSummary(withGoalies);
+  assert.equal(s[s.length - 1], 'We checked who is expected to start in goal, and counted it.');
+  assert.doesNotMatch(s.join(' '), /We do not check starting goalies/);
+  assert.equal(L.plainSummary(without).pop(), 'We do not check starting goalies.');
+});

@@ -26,7 +26,7 @@ def _name(packet, side):
 
 
 UNKNOWN = {
-    "nhl": "We do not know who starts in goal, and the goalie is the biggest swing factor in hockey.",
+    "nhl": "The starting goalie is unavailable to us for this game, and the goalie is the biggest swing factor in hockey.",
     "nba": "Late scratches and rotation changes are not captured, and they can swing an NBA game.",
     "nfl": "Quarterback news and weather are not factored in.",
     "mlb": "We do not know the starting pitchers, and they matter a great deal in baseball.",
@@ -43,7 +43,10 @@ def _data_line(packet):
     """How much information we had, and the one thing for this sport that we never check."""
     dc, sport = packet.get("data_check") or {}, packet["game"]["sport"]
     out = f"We had {dc['available']} of the {dc['total']} kinds of data we collect for this game." if dc else ""
-    if NOT_CHECKED.get(sport):
+    if sport == "nhl" and "goalies" in packet["inputs"]:
+        if packet["inputs"]["goalies"]["value"] is None:
+            out += " The starting goalies are unavailable for this game."
+    elif NOT_CHECKED.get(sport):
         out += f" We do not check {NOT_CHECKED[sport]}."
     return out.strip()
 
@@ -56,6 +59,17 @@ def _context(packet, model):
     g, inputs = packet["game"], packet["inputs"]
     home, away = g["home"], g["away"]
     out = []
+    gl = (inputs.get("goalies") or {}).get("value")
+    if gl:
+        def who(team, name, status, sv, starts):
+            extra = f", {pct(sv)} saves over {starts} starts" if sv is not None and starts else ""
+            return f"{team} {name or 'unknown'} ({status}{extra})"
+        text = (f"Starting goalies: {who(home, gl['home_goalie'], gl['home_status'], gl['home_sv'], gl['home_starts'])} and "
+                f"{who(away, gl['away_goalie'], gl['away_status'], gl['away_sv'], gl['away_starts'])}.")
+        shift = (model or {}).get("goalie_shift")
+        if shift:
+            text += f" Compared with each team's usual goalie, this shifts the chance for {home} on ratings alone {'up' if shift > 0 else 'down'} by {abs(shift) * 100:.1f} points."
+        out.append(text)
     sr = inputs["schedule_rest"]["value"]
     if sr:
         out.append(f"Rest: {home} {_days(sr['home_days_off'])}, {away} {_days(sr['away_days_off'])}. "
@@ -150,6 +164,8 @@ def template(packet, model, decision):
         sec["projection"] = "No projection: we need a betting price to compare our number with."
     missing = [u["label"] for u in packet["unavailable"]]
     risk = UNKNOWN.get(g["sport"], "")
+    if g["sport"] == "nhl" and (inputs.get("goalies") or {}).get("value"):
+        risk = "Goalie news can change after we post, and a starter who is not confirmed may not play."
     if missing and not bout:
         risk += (" " if risk else "") + "Not available for this game: " + ", ".join(missing) + "."
     sec["risk"] = risk or "Late news can move the price after we post."
@@ -187,6 +203,9 @@ def signals(packet, model):
     inp = packet["inputs"]
     side = lambda is_home: "Home" if is_home else "Away"
     out = []
+    gl = (inp.get("goalies") or {}).get("value")
+    if gl and abs(gl["logit_adj"]) >= 0.05:
+        out.append(f"Goalies: {gl['home_goalie'] or 'unknown'} vs {gl['away_goalie'] or 'unknown'}")
     rat = inp["ratings"]["value"]
     if rat and packet["game"]["kind"] == "bout":
         out.append(f"Records {rat['home_record']} vs {rat['away_record']}")

@@ -11,6 +11,7 @@ from picks.timing import iso
 from test_engine import mkstore
 
 CFG = config.load()
+CFG["llm"]["mistral"]["enabled"] = True        # the shipped config has it off (no free API any more); these tests exercise the provider
 T0 = datetime(2026, 11, 25, 12, 0, tzinfo=timezone.utc)
 ENV = {"GEMINI_API_KEY": "k", "MISTRAL_API_KEY": "k"}
 GEM = CFG["llm"]["gemini"]["models"]

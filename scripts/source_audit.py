@@ -17,7 +17,7 @@ import requests
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 from picks import config  # noqa: E402
-from picks.sources import espn  # noqa: E402
+from picks.sources import espn, goalies as goalie_src  # noqa: E402
 
 UA = {"User-Agent": "picks-board-audit/0.1 (github actions)"}
 
@@ -69,6 +69,19 @@ def espn_injuries_check(r):
     return f"{len(data)} teams, {sum(len(v) for v in data.values())} injury rows"
 
 
+def goalie_page_check(r):
+    games = goalie_src.parse_dfo(r.text)
+    named = sum(1 for g in games if g["home_goalie"] and g["away_goalie"])
+    labelled = sum(1 for g in games if g["home_status"] and g["away_status"])
+    sure = sum(1 for g in games if g["home_status"] == g["away_status"] == "confirmed")
+    return f"{len(games)} games, {named} with both goalies named, {labelled} with both labels, {sure} confirmed"
+
+
+def nhl_goalies_check(r):
+    g = goalie_src.parse_club_goalies(r.json())
+    return f"{len(g)} goalies, {sum(1 for x in g if x['sv'] is not None)} with a save percentage, {sum(1 for x in g if x['starts'])} with starts"
+
+
 def targets(cfg, today):
     ymd, iso_day = today.strftime("%Y%m%d"), today.isoformat()
     out = []
@@ -98,6 +111,8 @@ def targets(cfg, today):
          lambda r: f"{len(r.json().get('scoreboard', {}).get('games', []))} games"),
         ("stats.nba.com (often blocks cloud IPs)", f"https://stats.nba.com/stats/scoreboardv2?GameDate={iso_day}&LeagueID=00&DayOffset=0", None),
         ("nflverse schedule CSV (first KB)", "https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv", None),
+        ("Daily Faceoff starting goalies", f"https://www.dailyfaceoff.com/starting-goalies/{iso_day}", goalie_page_check),
+        ("NHL club stats (goalies)", "https://api-web.nhle.com/v1/club-stats/NSH/now", nhl_goalies_check),
         ("UFCStats completed events", "http://ufcstats.com/statistics/events/completed", None),
         ("NWS API", "https://api.weather.gov/points/40.8448,-73.8648", lambda r: "grid " + r.json()["properties"]["gridId"]),
         ("Open-Meteo", "https://api.open-meteo.com/v1/forecast?latitude=40.84&longitude=-73.86&hourly=temperature_2m&forecast_days=1",
@@ -132,7 +147,7 @@ def main(session=None, today=None, out_dir=None):
     out_dir = out_dir or ROOT / "audit_out"
     results = []
     for name, url, check in targets(cfg, today):
-        headers = {**UA, "Range": "bytes=0-2000"} if "csv" in name.lower() else None
+        headers = {**UA, "Range": "bytes=0-2000"} if "csv" in name.lower() else {"User-Agent": goalie_src.UA, "Accept": "text/html"} if "Daily Faceoff" in name else None
         results.append(probe(session, name, url, check, headers, out_dir))
     report = render(results)
     Path(out_dir).mkdir(parents=True, exist_ok=True)

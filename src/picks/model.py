@@ -61,7 +61,18 @@ def project(packet, cfg):
             side = "home" if sr["home_back_to_back"] and not sr["away_back_to_back"] else "away" if sr["away_back_to_back"] and not sr["home_back_to_back"] else "both"
             notes.append({"name": "back_to_back", "logit": round(b, 4),
                           "text": "Both sides are on a back-to-back" if side == "both" else f"The {side} side is on a back-to-back"})
+    gl = (packet["inputs"].get("goalies") or {}).get("value")
+    shift = None
+    if gl and gl.get("logit_adj"):                         # who starts in goal, compared with each team's usual goalie
+        before = sigmoid(logit(rat["p_home"]) + nudge)
+        nudge += gl["logit_adj"]
+        notes.append({"name": "goalies", "logit": round(gl["logit_adj"], 4),
+                      "text": f"Goalies: {gl['home_goalie'] or 'unknown'} ({gl['home_status']}) at home, {gl['away_goalie'] or 'unknown'} ({gl['away_status']}) away"})
+        shift = round(sigmoid(logit(rat["p_home"]) + nudge) - before, 4)
     rating_logit = logit(rat["p_home"]) + nudge
     p_home = sigmoid(logit(p_mkt) + shrink * (rating_logit - logit(p_mkt)))
-    return {"p_home": round(p_home, 4), "p_away": round(1 - p_home, 4), "market_home": round(p_mkt, 4),
-            "rating_home": round(sigmoid(rating_logit), 4), "adjustments": notes, "shrink": shrink, "rated": True}
+    out = {"p_home": round(p_home, 4), "p_away": round(1 - p_home, 4), "market_home": round(p_mkt, 4),
+           "rating_home": round(sigmoid(rating_logit), 4), "adjustments": notes, "shrink": shrink, "rated": True}
+    if shift is not None:
+        out["goalie_shift"] = shift
+    return out

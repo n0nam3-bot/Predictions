@@ -13,7 +13,7 @@ Every secret below goes in **one place**: your repo’s Actions secrets page.
 | `TURSO_WRITE_TOKEN` | Yes | Turso dashboard, your database, create a **full-access** token | Also add the read-only one to Vercel (below) |
 | `INBOX_PAT` | Recommended | https://github.com/settings/personal-access-tokens/new | Fine-grained token, this repo only, Contents + Workflows read/write |
 | `GEMINI_API_KEY` | Optional | https://aistudio.google.com/apikey | Free tier. Nicer analysis text |
-| `MISTRAL_API_KEY` | Optional | https://console.mistral.ai/api-keys | Second choice if Gemini is busy |
+| `MISTRAL_API_KEY` | Not used | https://console.mistral.ai/api-keys | Mistral ended free API access in November 2026 (HTTP 402 until paid billing is on), so it is switched off in `config.yaml`. You can delete this secret. |
 | `OPENROUTER_API_KEY` | Optional | https://openrouter.ai/keys | Third choice, free models only |
 | `CLOUDFLARE_AI` | Optional | https://dash.cloudflare.com/profile/api-tokens | Value is `ACCOUNT_ID:API_TOKEN`. Token needs the Workers AI permission |
 | `ODDS_API_KEY` | Only if ESPN has no odds | https://the-odds-api.com/ | Free, 500 credits a month. See step 13 |

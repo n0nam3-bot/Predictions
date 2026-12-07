@@ -78,7 +78,8 @@
   const NOT_CHECKED = { nhl: 'starting goalies', mlb: 'starting pitchers', nba: 'late scratches', nfl: 'quarterback news and weather',
     ncaaf: 'who is hurt or out', ufc: 'styles, reach, age, layoffs and weight cuts', dwcs: 'styles, reach, age, layoffs and weight cuts' };
   const CHIP = { nhl: 'Goalie not checked', mlb: 'Pitcher not checked', ncaaf: 'Injuries not checked' };
-  const chipText = (sport) => CHIP[sport] || '';
+  const goaliesKnown = (pick) => !!(pick && pick.inputs && pick.inputs.goalies && pick.inputs.goalies.available);
+  const chipText = (sport, pick) => (sport === 'nhl' && goaliesKnown(pick) ? '' : CHIP[sport] || '');
   const confidenceWord = (c) => (Number(c) <= 3 ? 'low' : Number(c) <= 6 ? 'medium' : 'high');
 
   /* Short sentences built from the stored numbers, so they work on every card, old or new. */
@@ -104,7 +105,8 @@
     } else {
       out.push('No bet.' + (p.reason ? ' ' + p.reason : ''));
     }
-    if (NOT_CHECKED[g.sport]) out.push('We do not check ' + NOT_CHECKED[g.sport] + '.');
+    if (g.sport === 'nhl' && goaliesKnown(p)) out.push('We checked who is expected to start in goal, and counted it.');
+    else if (NOT_CHECKED[g.sport]) out.push('We do not check ' + NOT_CHECKED[g.sport] + '.');
     return out;
   }
 

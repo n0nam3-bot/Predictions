@@ -3,6 +3,7 @@ import json
 from datetime import timedelta
 
 from . import __version__
+from . import goalies as goalies_mod
 from .timing import iso, parse_utc
 
 LLM = [("gemini", "Gemini", "GEMINI_API_KEY"), ("mistral", "Mistral", "MISTRAL_API_KEY"),
@@ -29,16 +30,19 @@ def _cooling(cool, name, now):
     return (" Cooling down: " + ", ".join(out) + ".") if out else ""
 
 
+LLM_OFF = {"mistral": "Switched off. Mistral ended free API access in November 2026: its API now answers HTTP 402 until pay-as-you-go billing "
+                      "with prepaid credits is switched on, even with a valid key. The site does not need it. To use it, add billing at "
+                      "console.mistral.ai and set enabled: true under llm: mistral in config.yaml."}
+
+
 def _llm_hint(name, error, many):
     """What to do about a failed AI provider. A 402 or 403 is about the account or key, never about the model name."""
     e = error or ""
     if "HTTP 402" in e or "need a subscription" in e.lower():
         if name == "mistral":
-            return ("Mistral refused the key: the account behind it has no active plan. This is about the account, not the model name. "
-                    "If you have already started the free plan, this is checked again every 30 minutes and should turn green by itself. "
-                    "If it is still red after an hour, check that Admin > Subscription shows the plan as active, then create a new key "
-                    "(API keys, in the same workspace) and paste it into the GitHub secret MISTRAL_API_KEY. The site does not depend on "
-                    "Mistral: the other writers cover for it.")
+            return ("Mistral no longer includes API access on its free plan (changed in November 2026): a valid key is still refused with "
+                    "402 until pay-as-you-go billing with prepaid credits is on. Nothing is wrong with the key or the model name. "
+                    "The site does not depend on Mistral: the other writers cover for it.")
         return "This is about the account, not the model name: the provider wants a plan or credit."
     if "HTTP 401" in e or "HTTP 403" in e:
         return "The provider refused the key. Check the GitHub secret for a typo or a revoked key."
@@ -105,9 +109,13 @@ def compute(store, cfg, now, env):
     quota = {r["key"].split(":")[1]: r for r in store.q("SELECT * FROM quota WHERE key LIKE ?", (f"llm:%:{today}",))}
     working = []
     answering = {n for n, i in st.items() if i.get("ok_utc") and i["ok_utc"] > i.get("error_utc", "")}      # providers whose last try worked
-    primary = next((n for n, _, k in LLM if (env.get(k) or "").strip()), None)                           # the first writer in line
+    on = lambda n: cfg.get("llm", {}).get(n, {}).get("enabled", True) is not False
+    primary = next((n for n, _, k in LLM if (env.get(k) or "").strip() and on(n)), None)                 # the first writer in line
     for name, label, envkey in LLM:
         val = (env.get(envkey) or "").strip()
+        if not on(name):
+            add("AI text", label, "off", LLM_OFF.get(name, f"Switched off in config.yaml (llm: {name}: enabled)."))
+            continue
         info, q = st.get(name, {}), quota.get(name)
         cap = cfg.get("llm", {}).get(name, {}).get("daily_cap", 0)
         if not val:
@@ -150,6 +158,32 @@ def compute(store, cfg, now, env):
     add("Data", "Final scores", "warn" if stale else "ok",
         f"{stale} games that started over 8 hours ago still show no result. Scores are refreshed every few minutes while games are on; "
         "if this stays, check the Game feeds row." if stale else "Every game that started more than 8 hours ago has a result.")
+    gc = cfg.get("goalies") or {}
+    if gc.get("enabled", True):
+        nhl = store.q("SELECT * FROM games WHERE sport = 'nhl' AND status IN ('scheduled', 'delayed') AND start_utc > ? AND start_utc < ?",
+                      (iso(now - timedelta(hours=1)), iso(now + timedelta(hours=30))))
+        if nhl:
+            page = sure = guessed = 0
+            sample = None
+            for g in nhl:
+                entry, hg, ag, _day = goalies_mod.lookup(store, g, cfg)
+                value, _why = goalies_mod.assess(hg, ag, entry, gc, "x") if (hg or ag) else (None, None)
+                if value and value["home_goalie"] and value["away_goalie"]:
+                    if "projected" in (value["home_status"], value["away_status"]):
+                        guessed += 1
+                    else:
+                        page += 1
+                        sure += value["home_status"] == value["away_status"] == "confirmed"
+                        sample = sample or (f"{goalies_mod.team_abbr(g['home'])} {value['home_goalie']} ({value['home_status']}) vs "
+                                            f"{goalies_mod.team_abbr(g['away'])} {value['away_goalie']} ({value['away_status']})")
+            last = _snap(store, "goalies_last", {}) or {}
+            errs = [d["error"] for d in (last.get("days") or {}).values() if not d.get("ok")] + ([last["stats"]["error"]] if (last.get("stats") or {}).get("error") else [])
+            when = f" Last read {_ago(now, last['at'])}." if last.get("at") else " Not read yet."
+            add("Data", "Starting goalies", "warn" if errs or not page else "ok",
+                f"{page} of {len(nhl)} NHL games in the next day have both starting goalies from the page ({sure} confirmed)."
+                + (f" {guessed} more only have a guess from the NHL's start counts." if guessed else "")
+                + (f" For example {sample}." if sample else "") + when
+                + (f" Problem: {errs[0]}. The NHL's own start counts are used where the page failed (a lower-trust guess)." if errs else ""))
     bf = {k.split(":")[1]: v for k, v in sources.items() if k.startswith("backfill:") and k.split(":")[1] in live}
     complete = _snap(store, "backfill_complete", None)
     badbf = [f"{k.upper()}: {v['detail']}" for k, v in bf.items() if not v["ok"]]

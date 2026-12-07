@@ -47,13 +47,13 @@ def last_run(st, kind):
     return parse_utc(row[0]["m"]) if row and row[0]["m"] else None
 
 
-def housekeeping(st, source, cfg, now):
+def housekeeping(st, source, cfg, now, goalie_source=None):
     """GitHub cron is unreliable. If only `tick` is being triggered (for example by an external timer),
     refresh the schedule every 3 hours and grade every 15 minutes from inside the tick."""
     ran = []
     ls, lg = last_run(st, "schedule"), last_run(st, "grade")
     if ls is None or (now - ls) > timedelta(hours=3):
-        pipeline.run_schedule(st, source, cfg, now)
+        pipeline.run_schedule(st, source, cfg, now, goalie_source=goalie_source)
         ran.append("schedule")
     return ran, (lg is None or (now - lg) > timedelta(minutes=15))
 
@@ -77,7 +77,7 @@ def maybe_backfill(st, source, cfg, now):
     return True
 
 
-def main(argv=None, source=None, env=None):
+def main(argv=None, source=None, env=None, goalie_source=None):
     ap = argparse.ArgumentParser(prog="picks", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["migrate", "schedule", "tick", "grade", "ledger", "verify", "backfill", "backtest", "demo"])
     ap.add_argument("--now", default="")
@@ -100,18 +100,22 @@ def main(argv=None, source=None, env=None):
     if args.cmd == "migrate":
         print(f"schema ok ({n} statements)")
         return 0
+    production = source is None
     source = source or ESPNSource(cfg)
+    if goalie_source is None and production and (cfg.get("goalies") or {}).get("enabled", True):
+        from .sources.goalies import GoalieSource                 # real network only in a real run; tests pass their own or none
+        goalie_source = GoalieSource(cfg)
     if args.cmd == "schedule":
-        out = pipeline.run_schedule(st, source, cfg, now)
+        out = pipeline.run_schedule(st, source, cfg, now, goalie_source=goalie_source)
     elif args.cmd == "tick":
-        ran, grade_due = housekeeping(st, source, cfg, now)
+        ran, grade_due = housekeeping(st, source, cfg, now, goalie_source)
         chain = llm.Chain(st, cfg, now, env)
         env_ = os.environ if env is None else env
         odds = None
         if env_.get("ODDS_API_KEY"):
             from .sources.oddsapi import OddsAPISource
             odds = OddsAPISource(env_["ODDS_API_KEY"], st, now)
-        out = pipeline.run_tick(st, source, cfg, now, chain if chain.available() else None, odds)
+        out = pipeline.run_tick(st, source, cfg, now, chain if chain.available() else None, odds, goalie_source)
         if chain.available():
             try:                                           # after the picks are out: tells the Status panel whether a fallback works
                 out["ai_check"] = chain.probe()

@@ -3,7 +3,7 @@ import json
 from datetime import timedelta
 from zoneinfo import ZoneInfo
 
-from . import decide, facts, grading, ledger, market, model, narrative, ratings as ratings_mod, records, timing
+from . import decide, facts, goalies as goalies_mod, grading, ledger, market, model, narrative, ratings as ratings_mod, records, timing
 from .timing import DUE, LATE, MISSED, iso, parse_utc
 
 SPORT_ORDER = ["mlb", "nfl", "ncaaf", "nba", "nhl", "ufc", "dwcs"]
@@ -108,12 +108,65 @@ def refresh_injuries(store, source, cfg, now, sports):
             _note_source(store, f"injuries:{sport}", False, str(exc)[:160], now)
 
 
-def run_schedule(store, source, cfg, now, back=7, fwd=2):
+def refresh_goalies(store, goalie_source, cfg, now, horizon_hours=6, force=False):
+    """NHL starting goalies. Reads the starting-goalie page for each day that has an NHL game in the next 36 hours (at most every
+    `refresh_minutes` while a game is within 3 hours, otherwise every `idle_refresh_minutes`) and, for the teams playing within
+    `horizon_hours`, each goalie's season numbers from the NHL's API (kept `stats_hours`). A failure keeps the older read and is shown
+    on the Status panel; it never stops a pick."""
+    gc = cfg.get("goalies") or {}
+    if goalie_source is None or not gc.get("enabled", True):
+        return {"skipped": "off"}
+    t = parse_utc(now)
+    games = store.q("SELECT home, away, start_utc FROM games WHERE sport = 'nhl' AND status IN ('scheduled', 'delayed') AND start_utc > ? AND start_utc < ?",
+                    (iso(t - timedelta(hours=1)), iso(t + timedelta(hours=36))))
+    if not games:
+        return {"games": 0}
+    soon = any(parse_utc(g["start_utc"]) - t <= timedelta(hours=3) for g in games)
+    last = get_snapshot(store, "goalies_last", None)
+    gap = gc["refresh_minutes"] if soon else gc["idle_refresh_minutes"]
+    if not force and last and (t - parse_utc(last["at"])) < timedelta(minutes=gap):
+        return {"skipped": "recent"}
+    out = {"games": len(games), "days": {}, "stats": {"fetched": 0, "failed": 0}}
+    for day in sorted({goalies_mod.day_key(g["start_utc"], cfg["timezone"]) for g in games}):
+        try:
+            found = goalie_source.starters(day)
+            put_snapshot(store, f"goalies:{day}", {"read_utc": iso(t), "source": "dailyfaceoff", "games": found}, now)
+            out["days"][day] = {"ok": True, "games": len(found)}
+        except Exception as exc:
+            out["days"][day] = {"ok": False, "error": str(exc)[:160]}
+    horizon = t + timedelta(hours=horizon_hours)
+    teams = sorted({a for g in games if parse_utc(g["start_utc"]) <= horizon
+                    for a in (goalies_mod.team_abbr(g["home"]), goalies_mod.team_abbr(g["away"])) if a})
+    for abbr in teams:
+        have = get_snapshot(store, f"goalie_stats:{abbr}", None)
+        if have and (t - parse_utc(have["read_utc"])) < timedelta(hours=gc["stats_hours"]):
+            continue
+        try:
+            put_snapshot(store, f"goalie_stats:{abbr}", {"read_utc": iso(t), "goalies": goalie_source.club_goalies(abbr)}, now)
+            out["stats"]["fetched"] += 1
+        except Exception as exc:
+            out["stats"]["failed"] += 1
+            out["stats"]["error"] = str(exc)[:160]
+            if out["stats"]["failed"] >= 2:                     # the NHL's site is down or slow: do not make the tick wait for every team
+                break
+    ok_days = sum(1 for d in out["days"].values() if d["ok"])
+    errs = [d["error"] for d in out["days"].values() if not d["ok"]] + ([out["stats"]["error"]] if out["stats"]["failed"] else [])
+    _note_source(store, "goalies", not errs, f"{ok_days} of {len(out['days'])} days read, {out['stats']['fetched']} team stats loaded"
+                 + (f"; {errs[0]}" if errs else ""), now)
+    put_snapshot(store, "goalies_last", {"at": iso(t), **out}, now)
+    return out
+
+
+def run_schedule(store, source, cfg, now, back=7, fwd=2, goalie_source=None):
     heartbeat(store, "schedule", now)
     today = et_day(now, cfg)
     pairs = {(s, today + timedelta(days=d)) for s in feeds(cfg) for d in range(-back, fwd + 1)}
     n = refresh_days(store, source, cfg, now, pairs)
     refresh_injuries(store, source, cfg, now, set(feeds(cfg)))
+    try:
+        refresh_goalies(store, goalie_source, cfg, now, horizon_hours=36)
+    except Exception as exc:                                    # goalies are an extra: never let them stop the schedule
+        _note_source(store, "goalies", False, str(exc)[:160], now)
     build_snapshots(store, cfg, now)
     return {"games_upserted": n}
 
@@ -337,12 +390,18 @@ def capture_closing(store, source, cfg, now, window_min=7, gap_min=2):
     return checked
 
 
-def run_tick(store, source, cfg, now, chain=None, odds_source=None):
+def run_tick(store, source, cfg, now, chain=None, odds_source=None, goalie_source=None):
     now = parse_utc(now)
     heartbeat(store, "tick", now)
     published = {r["game_id"] for r in store.q("SELECT game_id FROM picks")}
     items = timing.due_items(_candidates(store, now), now, published, cfg)
     stats = {"published": 0, "late": 0, "missed": 0, "items": len(items)}
+    try:                                                         # fresh starters before the picks are written
+        g = refresh_goalies(store, goalie_source, cfg, now)
+        stats["goalies"] = {k: v for k, v in g.items() if k in ("skipped", "games")} or g.get("stats")
+    except Exception as exc:
+        stats["goalies"] = {"error": str(exc)[:80]}
+        _note_source(store, "goalies", False, str(exc)[:160], now)
     rcache = ratings_mod.Cache(store, cfg)
     for state, kind, item_id, games_ in items:
         pending = [g for g in games_ if g["status"] in ("scheduled", "delayed") and parse_utc(g["start_utc"]) > now]

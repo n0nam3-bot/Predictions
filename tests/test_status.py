@@ -8,6 +8,7 @@ from test_pipeline import T0, Src, game
 CFG = config.load()
 
 
+CFG["llm"]["mistral"]["enabled"] = True        # the shipped config has it off (no free API any more); these tests exercise the provider
 def items(out):
     return {i["name"]: i for i in out["items"]}
 

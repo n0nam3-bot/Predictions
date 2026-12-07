@@ -2,7 +2,7 @@
 import json
 from zoneinfo import ZoneInfo
 
-from . import fighters, market, ratings as ratings_mod
+from . import fighters, goalies as goalies_mod, market, ratings as ratings_mod
 from .timing import iso, parse_utc
 
 INPUT_META = {
@@ -11,6 +11,7 @@ INPUT_META = {
     "schedule_rest": ("rest and schedule", ["rest", "back-to-back", "days off", "schedule", "travel"]),
     "recent_form": ("recent form", ["form", "streak", "last five", "recent"]),
     "injuries": ("injuries", ["injur", "inactive", "questionable", "doubtful", "out for", "availability", "lineup"]),
+    "goalies": ("starting goalies", ["goalie", "goaltender", "in net", "starter"]),
 }
 SEVERITY = {"out": 0, "doubtful": 1, "questionable": 2, "day-to-day": 3}
 LONG_TERM = ("injured reserve", "injured list", "ir", "60-day", "10-day il", "15-day il", "suspension")
@@ -131,6 +132,11 @@ def build_packet(store, game, now, cfg=None, cache=None):
         inputs["injuries"] = _input(None, "espn", now_iso, "injury feed not connected or empty")
     unavailable = [{"key": k, "label": INPUT_META[k][0], "reason": v["reason"], "keywords": INPUT_META[k][1]}
                    for k, v in inputs.items() if v["value"] is None]
+    if game["kind"] == "team" and game["sport"] == "nhl" and (cfg.get("goalies") or {}).get("enabled", True):
+        value, source, fetched, reason = goalies_mod.packet_input(store, game, cfg)
+        inputs["goalies"] = _input(value, source, fetched or now_iso, reason)
+        if value is None:
+            unavailable.append({"key": "goalies", "label": INPUT_META["goalies"][0], "keywords": INPUT_META["goalies"][1], "reason": reason})
     meta = json.loads(game["meta_json"]) if game.get("meta_json") else {}
     info = {"id": game["id"], "sport": game["sport"], "kind": game["kind"], "home": game["home"], "away": game["away"],
             "start_utc": game["start_utc"], "venue": game.get("venue"), "event_name": game.get("event_name")}

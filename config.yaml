@@ -36,6 +36,18 @@ model:
     logit_scale: 0.6          # share of the records' strength gap that becomes win chance
     max_prob: 0.75            # a records-only chance is never more extreme than this
 
+goalies:                      # NHL starting goalies. ESPN never says who starts: Daily Faceoff says, the NHL's own API gives each goalie's numbers
+  enabled: true
+  refresh_minutes: 20         # how often the page is read while an NHL game starts within 3 hours
+  idle_refresh_minutes: 180   # and otherwise
+  stats_hours: 12             # how old a team's goalie numbers may get before they are read again
+  shots_per_game: 27.5        # shots an average goalie faces in a start
+  prior_shots: 1500           # shots of league-average play added to every goalie, so a short record does not look elite or awful
+  league_sv: 0.903            # league-average save percentage (check it each season)
+  logit_per_goal: 0.7         # win-chance change (logit units) per goal a game that the goalies are worth
+  max_logit: 0.35             # the goalies never move the rating-only chance by more than this
+  weights: {confirmed: 1.0, likely: 0.7, unconfirmed: 0.4, projected: 0.3}   # how much to trust each label (projected = the NHL's start counts only)
+
 coverage_weights:             # share of the coverage score each input provides
   market: 0.35
   ratings: 0.25
@@ -58,6 +70,7 @@ llm:                          # free tiers only, tried in this order. Groq is no
   # A provider may list several models; one that fails is skipped for a while and the next is tried. Gemini's list is also
   # read from Google (discover), so a renamed or new Flash model is found without editing this file.
   gemini:     {models: [gemini-flash-latest, gemini-flash-lite-latest], discover: true, daily_cap: 400}   # the "latest" names are aliases Google keeps current
-  mistral:    {models: [mistral-small-latest, mistral-medium-latest], discover: true, daily_cap: 300}   # HTTP 402 is the account (no plan yet), not the model name
+  # Mistral ended free API access in November 2026 (HTTP 402 billing_no_api_budget_configured until pay-as-you-go billing is on), so it is off.
+  mistral:    {enabled: false, models: [mistral-small-latest, mistral-medium-latest], discover: true, daily_cap: 300}
   cloudflare: {model: "@cf/meta/llama-3.1-8b-instruct", daily_cap: 100}
   openrouter: {model: "openrouter/free", daily_cap: 50}   # free models: 50 requests a day
